@@ -277,6 +277,10 @@
 
     function launch(key) {
       const cfg = SOURCES[key];
+      if (key === 'hl1') {
+        window.open(cfg.url, '_blank', 'noopener,noreferrer');
+        return;
+      }
       splash.classList.add('hidden');
       engineView.classList.add('active');
       gameFrame.src = cfg.url;

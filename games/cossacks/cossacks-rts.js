@@ -31,7 +31,7 @@
       dosView.classList.add('active');
       btnModeDos.classList.add('active');
       btnModeRts.classList.remove('active');
-      if (dosFrame.src === 'about:blank') dosFrame.src = dosFrame.getAttribute('data-src');
+      window.open('https://dos.zone/cossacks/', '_blank', 'noopener,noreferrer');
     }
   }
 

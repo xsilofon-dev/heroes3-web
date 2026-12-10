@@ -305,16 +305,19 @@
         </div>
       </section>
 
-      <!-- Mode 2: DOS.Zone -->
-      <section class="dos-view" id="dos-view">
-        <div class="dos-bar">
-          <span>⚡ <strong>Козаки (DOS.Zone)</strong> — якщо рамка обмежена браузером, відкрийте гру напряму:</span>
-          <div style="display:flex; gap:6px;">
-            <a class="btn primary" href="https://dos.zone/cossacks/" target="_blank" rel="noopener noreferrer">↗ Відкрити dos.zone/cossacks</a>
-            <button class="btn" id="btn-back-rts">🇺🇦 Перемкнути на Web RTS</button>
+      <!-- Mode 2: DOS.Zone Launch Card (DOS.Zone blocks iframe via X-Frame-Options) -->
+      <section class="dos-view" id="dos-view" style="align-items:center; justify-content:center; padding:24px; text-align:center; background:radial-gradient(circle at center, #14223d 0%, #090b12 100%);">
+        <div style="max-width:520px; background:rgba(20,17,12,0.92); border:2px solid var(--gold); border-radius:10px; padding:24px;">
+          <div style="font-size:42px; margin-bottom:10px;">⚡</div>
+          <h2 style="font-family:'Cinzel',serif; color:var(--gold); margin-bottom:10px;">Козаки на DOS.Zone</h2>
+          <p style="color:#dfd0b4; font-size:14px; line-height:1.55; margin-bottom:18px;">
+            Сайт <strong>dos.zone</strong> забороняє запуск усередині рамки <code>iframe</code>, тому гра відкривається у чистій окремій вкладці на весь екран.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <a class="play-btn blue" style="text-decoration:none;" href="https://dos.zone/cossacks/" target="_blank" rel="noopener noreferrer">↗ ВІДКРИТИ «КОЗАКИ» НА DOS.ZONE</a>
+            <button class="play-btn" id="btn-back-rts">🇺🇦 ГРАТИ У ВБУДОВАНУ WEB RTS (ОФЛАЙН)</button>
           </div>
         </div>
-        <iframe id="dos-frame" class="dos-frame" src="about:blank" data-src="https://dos.zone/cossacks/" allow="autoplay; fullscreen; gamepad; cross-origin-isolated" allowfullscreen></iframe>
       </section>
     </main>
   </div>
