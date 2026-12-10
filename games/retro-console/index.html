@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PlayStation 1 & Retro Console — WebGame Hub</title>
+  <meta name="description" content="Запуск власних ігор PlayStation 1 (PSX), PSP, SEGA, SNES, GBA, NES та N64 прямо у браузері через WebAssembly (EmulatorJS) на ПК, планшеті й телефоні.">
+  <meta name="theme-color" content="#090b14">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ps-blue: #2f74ff;
+      --ps-cyan: #38e2ff;
+      --ps-pink: #ff3b8d;
+      --ps-green: #2ee59d;
+      --gold: #e2b857;
+      --bg: #080a12;
+      --panel: #111629;
+      --border: #2a375c;
+      --text: #e9f0ff;
+      --muted: #97a6c8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      height: 48px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(16, 21, 40, 0.98) 0%, rgba(8, 10, 18, 0.96) 100%);
+      border-bottom: 2px solid var(--ps-blue);
+      box-shadow: 0 4px 20px rgba(47, 116, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 60;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      background: linear-gradient(135deg, #2f74ff, #193b8a);
+      border: 1px solid #6ba0ff;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.6px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: rgba(20, 27, 50, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--ps-cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 226, 255, 0.3);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #2f74ff, #183d91);
+      border-color: #79a9ff;
+      color: #fff;
+    }
+
+    /* Main Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(47, 116, 255, 0.16), transparent 50%),
+        radial-gradient(ellipse at 85% 90%, rgba(255, 59, 141, 0.12), transparent 50%),
+        linear-gradient(180deg, #090c17 0%, #070910 100%);
+    }
+
+    /* Setup / Launcher Panel */
+    .launcher {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .launcher.hidden {
+      display: none;
+    }
+
+    .hero {
+      text-align: center;
+    }
+
+    .ps-symbols {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 22px;
+      letter-spacing: 12px;
+      margin-bottom: 8px;
+    }
+
+    .ps-symbols .s1 { color: var(--ps-green); }
+    .ps-symbols .s2 { color: var(--ps-pink); }
+    .ps-symbols .s3 { color: var(--ps-blue); }
+    .ps-symbols .s4 { color: #c084fc; }
+
+    .hero h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(22px, 4.5vw, 34px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #fff;
+      text-shadow: 0 0 22px rgba(47, 116, 255, 0.55);
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 620px;
+      margin: 0 auto;
+      line-height: 1.55;
+    }
+
+    /* Console Selector Grid */
+    .section-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--ps-cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .console-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .console-card {
+      background: rgba(17, 22, 41, 0.9);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .console-card:hover {
+      border-color: var(--ps-cyan);
+      transform: translateY(-2px);
+    }
+
+    .console-card.active {
+      background: linear-gradient(145deg, rgba(47, 116, 255, 0.28), rgba(17, 22, 41, 0.95));
+      border-color: var(--ps-cyan);
+      box-shadow: 0 0 18px rgba(47, 116, 255, 0.35);
+    }
+
+    .console-card strong {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      display: block;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .console-card small {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    /* Dropzone */
+    .drop-area {
+      border: 2px dashed var(--ps-blue);
+      border-radius: 12px;
+      background: rgba(17, 24, 46, 0.65);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .drop-area:hover, .drop-area.dragover {
+      border-color: var(--ps-cyan);
+      background: rgba(47, 116, 255, 0.16);
+      box-shadow: 0 0 26px rgba(56, 226, 255, 0.25);
+    }
+
+    .drop-icon {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+
+    .drop-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .drop-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .file-pill {
+      display: inline-block;
+      margin-top: 12px;
+      background: rgba(46, 229, 157, 0.15);
+      border: 1px solid var(--ps-green);
+      color: #b7ffdf;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .bios-row {
+      background: rgba(17, 22, 41, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .bios-row.hidden {
+      display: none;
+    }
+
+    .launch-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .launch-btn {
+      background: linear-gradient(135deg, #2f74ff 0%, #1a47b8 100%);
+      color: #fff;
+      border: 2px solid #82b2ff;
+      border-radius: 8px;
+      padding: 14px 36px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(47, 116, 255, 0.5);
+      transition: all 0.2s;
+    }
+
+    .launch-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .launch-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 34px rgba(56, 226, 255, 0.65);
+    }
+
+    .privacy-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Emulator Full Viewport */
+    .emu-wrap {
+      position: absolute;
+      inset: 0;
+      display: none;
+      background: #000;
+    }
+
+    .emu-wrap.active {
+      display: block;
+    }
+
+    #ejs-game {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(145deg, #141a30, #0b0e1a);
+      border: 2px solid var(--ps-blue);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      color: var(--ps-cyan);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--ps-cyan);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .help-item {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #d6e2ff;
+      line-height: 1.5;
+    }
+
+    .help-item strong {
+      font-family: 'Orbitron', sans-serif;
+      color: #fff;
+      font-size: 12px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+      .console-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>🎮 PLAYSTATION & RETRO CONSOLE</span>
+          <span class="badge">EMULATORJS WASM</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-change-rom" title="Завантажити іншу гру" style="display:none;">🔄 <span>Інша гра</span></button>
+        <button class="btn" id="btn-help" title="Довідка по форматах, BIOS та геймпаду">📖 <span>Довідка</span></button>
+        <button class="btn primary" id="btn-fullscreen" title="Повноекранний режим">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Launcher Screen -->
+      <section class="launcher" id="launcher">
+        <div class="hero">
+          <div class="ps-symbols">
+            <span class="s1">△</span><span class="s2">○</span><span class="s3">×</span><span class="s4">□</span>
+          </div>
+          <h1>PLAYSTATION 1 & RETRO WEB CONSOLE</h1>
+          <p>
+            Оберіть консоль і перетягніть свій власний файл гри — WebAssembly-емулятор запустить її прямо у браузері на 60 FPS із підтримкою USB/Bluetooth-геймпадів, сенсорних кнопок DualShock та миттєвих збережень!
+          </p>
+        </div>
+
+        <div>
+          <div class="section-label">1. Оберіть консоль</div>
+          <div class="console-grid" id="console-grid"></div>
+        </div>
+
+        <div>
+          <div class="section-label">2. Оберіть файл гри зі свого пристрою</div>
+          <div class="drop-area" id="drop-area">
+            <div class="drop-icon">💿</div>
+            <div class="drop-title">Натисніть або перетягніть файл гри сюди</div>
+            <div class="drop-sub" id="formats-hint">Формати PS1: .chd, .bin, .iso, .pbp, .img</div>
+            <div id="selected-rom-box"></div>
+            <input type="file" id="rom-input" hidden>
+          </div>
+        </div>
+
+        <div class="bios-row" id="bios-row">
+          <div>
+            <strong>🔧 BIOS PlayStation (необов'язково, але рекомендовано для PS1):</strong><br>
+            <span style="color:var(--muted); font-size:12px;" id="bios-status">
+              Не вибрано (працюватиме вбудований HLE BIOS; для максимальної сумісності оберіть scph5501.bin / scph5502.bin)
+            </span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="btn-pick-bios" type="button">📂 Обрати BIOS</button>
+            <input type="file" id="bios-input" accept=".bin,.rom" hidden>
+          </div>
+        </div>
+
+        <div class="launch-row">
+          <button class="launch-btn" id="btn-launch" disabled>🎮 ЗАПУСТИТИ КОНСОЛЬ</button>
+        </div>
+
+        <div class="privacy-note">
+          🔒 100% локально: файли ваших ігор та BIOS НЕ завантажуються на сервер — вони читаються напряму у пам'яті вашого браузера.
+        </div>
+      </section>
+
+      <!-- Active Emulator Viewport -->
+      <section class="emu-wrap" id="emu-wrap">
+        <div id="ejs-game"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-overlay" id="modal-help">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📖 Довідка: PlayStation 1 та Ретро-консолі</h3>
+        <button class="modal-close" data-close="modal-help">&times;</button>
+      </div>
+      <div class="help-item">
+        <strong>💿 Найкращий формат для PlayStation 1 у браузері</strong>
+        Для PS1 найкраще підходять стиснені файли <b>.chd</b> або <b>.pbp</b> (вони займають вдвічі менше пам'яті та вантажаться швидше), а також <b>.bin</b> / <b>.iso</b> / <b>.img</b>.
+      </div>
+      <div class="help-item">
+        <strong>🔧 Навіщо потрібен BIOS для PS1?</strong>
+        Частина ігор PS1 запускається одразу без BIOS. Якщо якась гра зависає на заставці — додайте свій файл BIOS (наприклад, <code>scph5501.bin</code> або <code>scph5502.bin</code>) перед запуском.
+      </div>
+      <div class="help-item">
+        <strong>🎮 Керування та збереження (Save States)</strong>
+        Підтримуються клавіатура (налаштовується всередині меню емулятора), будь-який USB/Bluetooth геймпад (DualShock / Xbox) та сенсорний геймпад PlayStation на телефоні/планшеті. У нижній панелі емулятора є кнопки миттєвого збереження і завантаження стану гри!
+      </div>
+      <div class="help-item">
+        <strong>🌐 Потрібен інтернет при першому запуску</strong>
+        Ядро WebAssembly-емулятора завантажується з офіційного open-source CDN <code>cdn.emulatorjs.org</code> і кешується браузером.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONSOLES = [
+      { id: 'psx',    name: 'PlayStation 1', sub: 'PSX • .chd .bin .iso .pbp', exts: ['chd', 'bin', 'iso', 'pbp', 'img', 'cue'], needsBios: true },
+      { id: 'psp',    name: 'PlayStation PSP', sub: 'PSP • .iso .cso .pbp',     exts: ['cso'], needsBios: false },
+      { id: 'segaMD', name: 'SEGA Mega Drive', sub: 'Genesis • .md .gen .zip',  exts: ['md', 'gen', 'smd'], needsBios: false },
+      { id: 'snes',   name: 'Super Nintendo',  sub: 'SNES • .sfc .smc .zip',    exts: ['sfc', 'smc'], needsBios: false },
+      { id: 'gba',    name: 'Game Boy Advance',sub: 'GBA • .gba .zip',          exts: ['gba'], needsBios: false },
+      { id: 'nes',    name: 'NES / Dendy',     sub: '8-bit • .nes .zip',        exts: ['nes'], needsBios: false },
+      { id: 'n64',    name: 'Nintendo 64',     sub: 'N64 • .z64 .n64 .v64',     exts: ['z64', 'n64', 'v64'], needsBios: false },
+    ];
+
+    const consoleGrid = document.getElementById('console-grid');
+    const dropArea = document.getElementById('drop-area');
+    const romInput = document.getElementById('rom-input');
+    const biosRow = document.getElementById('bios-row');
+    const biosInput = document.getElementById('bios-input');
+    const biosStatus = document.getElementById('bios-status');
+    const formatsHint = document.getElementById('formats-hint');
+    const selectedRomBox = document.getElementById('selected-rom-box');
+    const btnLaunch = document.getElementById('btn-launch');
+    const btnChangeRom = document.getElementById('btn-change-rom');
+    const launcher = document.getElementById('launcher');
+    const emuWrap = document.getElementById('emu-wrap');
+    const modalHelp = document.getElementById('modal-help');
+
+    let selectedCore = 'psx';
+    let romFile = null;
+    let biosFile = null;
+
+    function renderConsoles() {
+      consoleGrid.innerHTML = '';
+      CONSOLES.forEach(c => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'console-card' + (c.id === selectedCore ? ' active' : '');
+        card.innerHTML = `<strong>${c.name}</strong><small>${c.sub}</small>`;
+        card.addEventListener('click', () => {
+          selectedCore = c.id;
+          renderConsoles();
+          updateConsoleHints();
+        });
+        consoleGrid.appendChild(card);
+      });
+    }
+
+    function updateConsoleHints() {
+      const c = CONSOLES.find(x => x.id === selectedCore);
+      formatsHint.textContent = `Обрана консоль: ${c.name} (${c.sub})`;
+      biosRow.classList.toggle('hidden', !c.needsBios);
+    }
+
+    function formatSize(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' МБ';
+      return (bytes / 1024).toFixed(0) + ' КБ';
+    }
+
+    function handleRomSelect(file) {
+      if (!file) return;
+      romFile = file;
+      const ext = file.name.split('.').pop().toLowerCase();
+      // Auto-detect console for unambiguous extensions
+      const match = CONSOLES.find(c => c.exts.includes(ext) && ext !== 'bin' && ext !== 'iso' && ext !== 'pbp');
+      if (match) {
+        selectedCore = match.id;
+        renderConsoles();
+        updateConsoleHints();
+      }
+      selectedRomBox.innerHTML = `<span class="file-pill">✅ ${file.name} (${formatSize(file.size)})</span>`;
+      btnLaunch.disabled = false;
+    }
+
+    dropArea.addEventListener('click', () => romInput.click());
+    romInput.addEventListener('change', (e) => handleRomSelect(e.target.files[0]));
+
+    dropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropArea.classList.add('dragover');
+    });
+    dropArea.addEventListener('dragleave', () => dropArea.classList.remove('dragover'));
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleRomSelect(e.dataTransfer.files[0]);
+      }
+    });
+
+    document.getElementById('btn-pick-bios').addEventListener('click', () => biosInput.click());
+    biosInput.addEventListener('change', (e) => {
+      biosFile = e.target.files[0] || null;
+      if (biosFile) {
+        biosStatus.innerHTML = `<span style="color:#2ee59d;">✅ Обрано BIOS: ${biosFile.name} (${formatSize(biosFile.size)})</span>`;
+      }
+    });
+
+    btnLaunch.addEventListener('click', () => {
+      if (!romFile) return;
+      const gameUrl = URL.createObjectURL(romFile);
+      const biosUrl = biosFile ? URL.createObjectURL(biosFile) : '';
+
+      launcher.classList.add('hidden');
+      emuWrap.classList.add('active');
+      btnChangeRom.style.display = 'inline-flex';
+
+      // Configure EmulatorJS globals
+      window.EJS_player = '#ejs-game';
+      window.EJS_core = selectedCore;
+      window.EJS_gameName = romFile.name.replace(/\.[^.]+$/, '');
+      window.EJS_gameUrl = gameUrl;
+      if (biosUrl) window.EJS_biosUrl = biosUrl;
+      window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+      window.EJS_color = '#2f74ff';
+      window.EJS_startOnLoaded = true;
+      window.EJS_language = 'uk-UA';
+
+      const script = document.createElement('script');
+      script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+      script.onerror = () => {
+        alert('Не вдалося завантажити ядро EmulatorJS (cdn.emulatorjs.org). Перевірте підключення до інтернету.');
+      };
+      document.body.appendChild(script);
+    });
+
+    btnChangeRom.addEventListener('click', () => location.reload());
+
+    document.getElementById('btn-help').addEventListener('click', () => modalHelp.classList.add('open'));
+    document.querySelectorAll('.modal-close').forEach(b => {
+      b.addEventListener('click', () => document.getElementById(b.dataset.close)?.classList.remove('open'));
+    });
+    modalHelp.addEventListener('click', (e) => {
+      if (e.target === modalHelp) modalHelp.classList.remove('open');
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+
+    renderConsoles();
+    updateConsoleHints();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Retro Strategy WebGame Hub",
+  "short_name": "WebGame Hub",
+  "description": "Веб-портал класичних стратегій у браузері: Heroes of Might and Magic III, Age of Empires II та інші ігри для ПК, планшетів і смартфонів.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090705",
+  "theme_color": "#0d0a06",
+  "lang": "uk"
+}

@@ -2,16 +2,12 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Heroes of Might and Magic III - 1:1 Web & Mobile Edition</title>
-  
-  <meta name="description" content="Справжня оригінальна гра Heroes of Might and Magic III: Complete (1999) у веб-браузері на WebAssembly. Оптимізовано для планшетів, телефонів та ПК.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>WebGame Hub — Класичні стратегії у браузері</title>
+  <meta name="description" content="Ігровий веб-портал: грайте в Heroes of Might and Magic III, Age of Empires II та інші легендарні ігри прямо в браузері на ПК, планшеті чи смартфоні.">
   <meta name="theme-color" content="#0d0a06">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
 
-  <!-- Google Fonts: Cinzel & Marcellus for authentic HoMM3 medieval style -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Marcellus&display=swap" rel="stylesheet">
@@ -21,12 +17,15 @@
       --gold: #dfb15b;
       --gold-dark: #8b6528;
       --gold-light: #fff2a8;
-      --panel-bg: #140f0a;
-      --panel-border: #4d3a24;
-      --wood-dark: #0a0805;
-      --text-gold: #f5deb3;
-      --accent-red: #8b1e1e;
-      --accent-blue: #1e3a8b;
+      --bg-deep: #090705;
+      --bg-card: #16110b;
+      --bg-card-hover: #1f170f;
+      --border: #4d3a24;
+      --text: #f5deb3;
+      --text-muted: #b7a387;
+      --crimson: #9e2222;
+      --royal: #21499b;
+      --emerald: #1f6e43;
     }
 
     * {
@@ -34,688 +33,715 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
     }
 
     html, body {
-      width: 100%;
-      height: 100%;
       min-height: 100vh;
-      min-height: 100dvh;
-      overflow: hidden;
-      background-color: var(--wood-dark);
-      background-image: 
-        radial-gradient(circle at 50% 20%, rgba(223, 177, 91, 0.08), transparent 70%),
-        radial-gradient(circle at 50% 80%, rgba(139, 30, 30, 0.05), transparent 70%),
-        linear-gradient(180deg, #090705 0%, #150f0a 50%, #080604 100%);
-      color: var(--text-gold);
-      font-family: 'Marcellus', serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(223, 177, 91, 0.13), transparent 55%),
+        radial-gradient(ellipse at 80% 10%, rgba(158, 34, 34, 0.10), transparent 50%),
+        radial-gradient(ellipse at 50% 100%, rgba(33, 73, 155, 0.08), transparent 55%),
+        linear-gradient(180deg, #090705 0%, #120d08 50%, #070503 100%);
+      color: var(--text);
+      font-family: 'Marcellus', Georgia, serif;
+      line-height: 1.5;
     }
 
-    /* Outer Wrapper */
-    .app-root {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Top Quick-Bar */
-    .top-bar {
-      position: absolute;
+    /* Header */
+    .portal-header {
+      position: sticky;
       top: 0;
-      left: 0;
-      right: 0;
-      height: 48px;
-      background: linear-gradient(180deg, rgba(20, 15, 10, 0.95) 0%, rgba(10, 8, 5, 0.85) 100%);
+      z-index: 50;
+      background: rgba(12, 9, 6, 0.9);
+      backdrop-filter: blur(10px);
       border-bottom: 2px solid var(--gold-dark);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 14px;
-      z-index: 100;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 4px 15px rgba(0,0,0,0.8);
-      transition: transform 0.3s ease, opacity 0.3s ease;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
-    .top-bar.hidden-bar {
-      transform: translateY(-100%);
-      opacity: 0;
-      pointer-events: none;
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
     }
 
-    .brand-section {
+    .logo-shield {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 2px solid var(--gold);
+      background: radial-gradient(circle at 30% 25%, #3b2814, #140c05);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 0 16px rgba(223, 177, 91, 0.35);
+    }
+
+    .logo-text h1 {
+      font-family: 'Cinzel', serif;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--gold-light);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .logo-text span {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .header-controls {
       display: flex;
       align-items: center;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .crest-icon {
-      width: 28px;
-      height: 28px;
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      background: rgba(20, 15, 10, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      padding: 8px 12px 8px 34px;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 10px rgba(223, 177, 91, 0.28);
+    }
+
+    .search-box::before {
+      content: "🔍";
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(24, 18, 12, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .pill:hover, .pill.active {
+      background: linear-gradient(180deg, #8b6528 0%, #4d3a24 100%);
+      border-color: var(--gold-light);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(223, 177, 91, 0.3);
+    }
+
+    /* Main Content */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    .hero-banner {
+      text-align: center;
+      margin-bottom: 38px;
+      padding: 28px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at center, rgba(223, 177, 91, 0.12), transparent 70%),
+        linear-gradient(180deg, rgba(28, 20, 13, 0.85) 0%, rgba(13, 10, 7, 0.92) 100%);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 242, 168, 0.08);
+    }
+
+    .hero-banner h2 {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(24px, 4.5vw, 40px);
+      font-weight: 900;
+      color: var(--gold-light);
+      letter-spacing: 2px;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.9);
+      margin-bottom: 10px;
+    }
+
+    .hero-banner p {
+      max-width: 680px;
+      margin: 0 auto;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .stats-row {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      background: rgba(10, 7, 4, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 24px;
+    }
+
+    .game-card {
+      background: linear-gradient(160deg, var(--bg-card) 0%, #0d0906 100%);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--gold);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.85), 0 0 24px rgba(223, 177, 91, 0.22);
+    }
+
+    .card-artwork {
+      position: relative;
+      height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+      overflow: hidden;
+      border-bottom: 2px solid var(--gold-dark);
+    }
+
+    .card-artwork.theme-homm3 {
+      background:
+        radial-gradient(circle at 75% 25%, rgba(223, 177, 91, 0.35), transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(158, 34, 34, 0.45), transparent 55%),
+        linear-gradient(135deg, #24140b 0%, #3f2210 45%, #120905 100%);
+    }
+
+    .card-artwork.theme-aoe2 {
+      background:
+        radial-gradient(circle at 80% 25%, rgba(240, 185, 76, 0.35), transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(33, 73, 155, 0.5), transparent 55%),
+        linear-gradient(135deg, #101b2e 0%, #2b2414 55%, #0c0d10 100%);
+    }
+
+    .card-artwork.theme-katanaut {
+      background:
+        radial-gradient(circle at 80% 25%, rgba(56, 242, 255, 0.35), transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(255, 46, 136, 0.45), transparent 55%),
+        linear-gradient(135deg, #090e22 0%, #1d1030 55%, #070912 100%);
+    }
+
+    .card-artwork.theme-ps1 {
+      background:
+        radial-gradient(circle at 80% 20%, rgba(47, 116, 255, 0.45), transparent 52%),
+        radial-gradient(circle at 18% 85%, rgba(46, 229, 157, 0.32), transparent 52%),
+        linear-gradient(135deg, #0b1228 0%, #161b36 55%, #070912 100%);
+    }
+
+    .card-artwork.theme-doom {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(255, 123, 28, 0.45), transparent 50%),
+        radial-gradient(circle at 20% 82%, rgba(217, 28, 36, 0.55), transparent 55%),
+        linear-gradient(135deg, #210707 0%, #3d0f0c 52%, #0c0404 100%);
+    }
+
+    .card-artwork.theme-quake2 {
+      background:
+        radial-gradient(circle at 80% 22%, rgba(245, 158, 11, 0.45), transparent 52%),
+        radial-gradient(circle at 20% 82%, rgba(180, 83, 9, 0.45), transparent 55%),
+        linear-gradient(135deg, #1a1209 0%, #36220c 52%, #0c0906 100%);
+    }
+
+    .card-artwork.theme-duke3d {
+      background:
+        radial-gradient(circle at 80% 22%, rgba(250, 204, 21, 0.45), transparent 52%),
+        radial-gradient(circle at 20% 82%, rgba(37, 99, 235, 0.45), transparent 55%),
+        linear-gradient(135deg, #171608 0%, #2e290b 52%, #0a0b12 100%);
+    }
+
+    .card-artwork.theme-hl2 {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(255, 122, 0, 0.5), transparent 52%),
+        radial-gradient(circle at 20% 82%, rgba(71, 85, 105, 0.5), transparent 55%),
+        linear-gradient(135deg, #171009 0%, #331d0c 52%, #0b0d10 100%);
+    }
+
+    .card-artwork.theme-soon {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(223, 177, 91, 0.14), transparent 55%),
+        linear-gradient(135deg, #17120d 0%, #0d0a07 100%);
+    }
+
+    .artwork-emblem {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-size: 64px;
+      opacity: 0.24;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+      pointer-events: none;
+    }
+
+    .card-badges {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: 'Cinzel', serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 3px 8px;
       border-radius: 4px;
-      border: 1px solid var(--gold);
-      box-shadow: 0 0 8px rgba(223, 177, 91, 0.4);
-      background: #1e1307 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23dfb15b"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.12-2.73 7.94-6 8.98-3.27-1.04-6-4.86-6-8.98V6.43l6-2.25z"/></svg>') center/18px no-repeat;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(10, 8, 5, 0.8);
+      color: var(--gold-light);
     }
 
-    .brand-title {
+    .badge.red {
+      background: linear-gradient(135deg, #9e2222, #5c1111);
+      border-color: #d94a4a;
+      color: #fff;
+    }
+
+    .badge.blue {
+      background: linear-gradient(135deg, #1f4c9e, #102957);
+      border-color: #4f86e8;
+      color: #fff;
+    }
+
+    .badge.green {
+      background: linear-gradient(135deg, #1f6e43, #113d25);
+      border-color: #43b574;
+      color: #fff;
+    }
+
+    .card-title-block h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--gold-light);
+      text-shadow: 0 3px 8px rgba(0, 0, 0, 0.95);
+      line-height: 1.2;
+    }
+
+    .card-title-block .subtitle {
+      font-size: 12px;
+      color: #e6d1ae;
+      margin-top: 3px;
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 14px;
+    }
+
+    .card-desc {
+      font-size: 14px;
+      color: #d8c7ad;
+      flex: 1;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .btn-play {
+      flex: 1;
+      text-decoration: none;
+      text-align: center;
+      background: linear-gradient(180deg, #a4752c 0%, #5e3f16 100%);
+      color: #fff;
       font-family: 'Cinzel', serif;
       font-size: 14px;
       font-weight: 700;
       letter-spacing: 1px;
-      color: var(--gold-light);
-      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .badge-wasm {
-      background: linear-gradient(135deg, #8b1e1e, #551010);
-      color: #fff;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 3px;
-      border: 1px solid #b83333;
-      letter-spacing: 0.5px;
-    }
-
-    .action-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .bar-btn {
-      background: linear-gradient(180deg, #2b1f13 0%, #150f09 100%);
-      color: var(--text-gold);
-      border: 1px solid var(--gold-dark);
-      border-radius: 4px;
-      padding: 6px 11px;
-      font-family: 'Cinzel', serif;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.2s ease;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.5);
-    }
-
-    .bar-btn:hover, .bar-btn:active {
-      background: linear-gradient(180deg, #3d2d1c 0%, #20170e 100%);
-      border-color: var(--gold);
-      color: #fff;
-      box-shadow: 0 0 10px rgba(223, 177, 91, 0.4);
-    }
-
-    .bar-btn.primary-btn {
-      background: linear-gradient(180deg, #8b6528 0%, #4d3a24 100%);
-      border-color: var(--gold-light);
-      color: #fff;
-      font-weight: 700;
-    }
-
-    /* Main Game Container */
-    .game-viewport {
-      position: absolute;
-      top: 48px;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #000;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: top 0.3s ease;
-    }
-
-    .game-viewport.fullscreen-mode {
-      top: 0;
-    }
-
-    /* Iframe running genuine 1:1 WebAssembly engine */
-    .engine-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      outline: none;
-      background: #000;
-      display: block;
-    }
-
-    /* Floating Toggle Button (visible when top-bar is hidden or for quick fullscreen) */
-    .floating-hud {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 110;
-      opacity: 0.75;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-
-    .floating-hud:hover, .floating-hud:active {
-      opacity: 1;
-    }
-
-    .hud-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: rgba(18, 13, 8, 0.85);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.7), inset 0 0 6px rgba(223,177,91,0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 16px;
-      backdrop-filter: blur(4px);
-      transition: all 0.2s ease;
-    }
-
-    .hud-btn:active {
-      transform: scale(0.92);
-      border-color: #fff;
-      background: #2a1e12;
-    }
-
-    /* Modals for Controls & Info */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(6px);
-      z-index: 999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-
-    .modal-overlay.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .parchment-modal {
-      width: 100%;
-      max-width: 580px;
-      max-height: 90vh;
-      overflow-y: auto;
-      background: linear-gradient(135deg, #1c150e 0%, #100b07 100%);
-      border: 2px solid var(--gold);
-      border-radius: 8px;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.9), inset 0 0 25px rgba(223, 177, 91, 0.1);
-      padding: 24px;
-      position: relative;
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--gold-dark);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-
-    .modal-title {
-      font-family: 'Cinzel', serif;
-      font-size: 18px;
-      color: var(--gold-light);
-      font-weight: 700;
-      letter-spacing: 0.8px;
-    }
-
-    .modal-close {
-      background: transparent;
-      border: none;
-      color: var(--gold);
-      font-size: 24px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-
-    .modal-close:hover {
-      color: #fff;
-    }
-
-    .touch-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      margin-top: 14px;
-    }
-
-    .touch-item {
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--panel-border);
+      padding: 11px 16px;
       border-radius: 6px;
-      padding: 12px 14px;
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-    }
-
-    .touch-item-icon {
-      font-size: 24px;
-      flex-shrink: 0;
-      padding-top: 2px;
-    }
-
-    .touch-item-content h4 {
-      font-family: 'Cinzel', serif;
-      font-size: 14px;
-      color: var(--gold-light);
-      margin-bottom: 4px;
-    }
-
-    .touch-item-content p {
-      font-size: 12px;
-      line-height: 1.5;
-      color: #d8c6aa;
-    }
-
-    .info-footer {
-      margin-top: 18px;
-      border-top: 1px solid var(--panel-border);
-      padding-top: 14px;
-      font-size: 11px;
-      color: #9f8a70;
-      text-align: center;
-      line-height: 1.6;
-    }
-
-    /* Startup Splash / Launcher Overlay */
-    .splash-overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, #1e150d 0%, #0a0704 100%);
-      z-index: 50;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      text-align: center;
-      transition: opacity 0.5s ease, visibility 0.5s ease;
-    }
-
-    .splash-overlay.started {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .splash-crest {
-      width: 110px;
-      height: 110px;
-      margin-bottom: 20px;
-      filter: drop-shadow(0 6px 20px rgba(223, 177, 91, 0.4));
-      border-radius: 50%;
-      border: 3px solid var(--gold);
-      background: #160e06 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23dfb15b"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.12-2.73 7.94-6 8.98-3.27-1.04-6-4.86-6-8.98V6.43l6-2.25z"/><path d="M11 7h2v6h-2zm0 8h2v2h-2z" fill="%23fff"/></svg>') center/64px no-repeat;
-      animation: crest-pulse 3s infinite ease-in-out;
-    }
-
-    @keyframes crest-pulse {
-      0%, 100% { box-shadow: 0 0 15px rgba(223, 177, 91, 0.3); }
-      50% { box-shadow: 0 0 35px rgba(223, 177, 91, 0.7); }
-    }
-
-    .splash-title {
-      font-family: 'Cinzel', serif;
-      font-size: clamp(22px, 5vw, 36px);
-      font-weight: 900;
-      color: var(--gold-light);
-      text-shadow: 0 4px 10px rgba(0,0,0,0.9);
-      letter-spacing: 2px;
-      margin-bottom: 8px;
-    }
-
-    .splash-sub {
-      font-size: clamp(13px, 3vw, 16px);
-      color: var(--text-gold);
-      margin-bottom: 24px;
-      max-width: 500px;
-      line-height: 1.5;
-    }
-
-    .play-hero-btn {
-      background: linear-gradient(180deg, #a4752c 0%, #5e3f16 100%);
-      color: #fff;
-      font-family: 'Cinzel', serif;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      padding: 14px 34px;
-      border: 2px solid var(--gold-light);
-      border-radius: 6px;
+      border: 1px solid var(--gold-light);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+      transition: all 0.2s;
       cursor: pointer;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.8), 0 0 15px rgba(223, 177, 91, 0.4);
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
     }
 
-    .play-hero-btn:hover, .play-hero-btn:active {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 25px rgba(0,0,0,0.9), 0 0 25px rgba(223, 177, 91, 0.8);
+    .btn-play:hover {
+      background: linear-gradient(180deg, #be8a36 0%, #744f1c 100%);
+      box-shadow: 0 0 18px rgba(223, 177, 91, 0.5);
       border-color: #fff;
     }
 
-    .splash-features {
-      margin-top: 30px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 16px;
-      max-width: 600px;
+    .btn-play.disabled {
+      background: rgba(35, 28, 20, 0.8);
+      border-color: var(--border);
+      color: var(--text-muted);
+      cursor: default;
+      pointer-events: none;
     }
 
-    .feature-pill {
-      background: rgba(20, 15, 10, 0.8);
-      border: 1px solid var(--panel-border);
-      border-radius: 20px;
-      padding: 6px 14px;
+    .portal-footer {
+      text-align: center;
+      padding: 24px 20px 36px;
+      border-top: 1px solid rgba(77, 58, 36, 0.45);
+      color: var(--text-muted);
       font-size: 12px;
-      color: var(--text-gold);
-      display: flex;
-      align-items: center;
-      gap: 6px;
     }
 
-    /* Responsive adjustments */
     @media (max-width: 640px) {
-      .brand-title span:not(.badge-wasm) {
-        display: none;
+      .search-box input {
+        width: 100%;
       }
-      .bar-btn span {
-        display: none;
+      .header-inner {
+        padding: 12px 14px;
       }
-      .bar-btn {
-        padding: 6px 9px;
+      .games-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
 <body>
+  <header class="portal-header">
+    <div class="header-inner">
+      <a class="logo" href="./index.html">
+        <div class="logo-shield">⚔️</div>
+        <div class="logo-text">
+          <h1>WEBGAME HUB</h1>
+          <span>Колекція легендарних ігор у браузері</span>
+        </div>
+      </a>
 
-  <div class="app-root">
-
-    <!-- Top Navigation Toolbar -->
-    <header class="top-bar" id="top-bar">
-      <div class="brand-section">
-        <div class="crest-icon"></div>
-        <div class="brand-title">
-          <span>Heroes of Might & Magic III</span>
-          <span class="badge-wasm">1:1 WASM</span>
+      <div class="header-controls">
+        <div class="search-box">
+          <input type="search" id="search-input" placeholder="Пошук гри..." aria-label="Пошук гри">
+        </div>
+        <div class="filter-pills" id="filter-pills">
+          <button class="pill active" data-filter="all">Усі</button>
+          <button class="pill" data-filter="tbs">Покрокові</button>
+          <button class="pill" data-filter="rts">RTS</button>
+          <button class="pill" data-filter="action">Екшн</button>
+          <button class="pill" data-filter="console">Консолі</button>
         </div>
       </div>
-
-      <div class="action-group">
-        <button class="bar-btn" id="btn-touch-guide" title="Гід по сенсорному керуванню на планшеті/телефоні">
-          📱 <span>Сенсор</span>
-        </button>
-        <button class="bar-btn" id="btn-save-guide" title="Інформація про збереження та хмару">
-          💾 <span>Сейви</span>
-        </button>
-        <button class="bar-btn" id="btn-direct-link" title="Відкрити гру на окремій повній вкладці">
-          ↗ <span>Окрема вкладка</span>
-        </button>
-        <button class="bar-btn primary-btn" id="btn-fullscreen" title="Перейти у повноекранний режим">
-          ⛶ <span>На весь екран</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Game Viewport -->
-    <main class="game-viewport" id="game-viewport">
-      <!-- 
-        Authentic 1:1 C++ WebAssembly Engine (homm3.xyz / homm3-web):
-        Runs genuine 1999 PC engine with original LOD, SND, DEF, maps & soundtracks.
-      -->
-      <iframe 
-        id="game-iframe"
-        class="engine-frame"
-        src="about:blank"
-        data-src="https://homm3.xyz/port/game.html?play=1"
-        allow="autoplay; fullscreen; cross-origin-isolated; gamepad; clipboard-read; clipboard-write; display-capture"
-        allowfullscreen>
-      </iframe>
-    </main>
-
-    <!-- Floating HUD controls (for instant toggling in mobile/tablet view) -->
-    <div class="floating-hud">
-      <button class="hud-btn" id="hud-fullscreen" title="Повноекранний режим">⛶</button>
-      <button class="hud-btn" id="hud-toggle-bar" title="Показати/приховати панель">☰</button>
     </div>
+  </header>
 
-    <!-- Splash Screen on First Load -->
-    <div class="splash-overlay" id="splash-screen">
-      <div class="splash-crest"></div>
-      <h1 class="splash-title">HEROES OF MIGHT AND MAGIC III</h1>
-      <p class="splash-sub">
-        Повноцінний 1:1 ПК-оригінал Complete Edition у браузері.<br>
-        Справжній рушій WebAssembly, оригінальна графіка 1999 року, музика та кампанії.
+  <main class="container">
+    <section class="hero-banner">
+      <h2>ОБЕРІТЬ ГРУ ТА ПОЧИНАЙТЕ БИТВУ</h2>
+      <p>
+        Легендарні стратегії, адаптовані під веб-браузер, планшет і смартфон.
+        Натисніть «Грати» на будь-якій картці — без встановлення програм, з повноекранним режимом і сенсорним керуванням.
       </p>
-
-      <button class="play-hero-btn" id="btn-start-game">
-        ⚔️ РОЗПОЧАТИ ГРУ
-      </button>
-
-      <div class="splash-features">
-        <div class="feature-pill">⚡ 100% C++ WebAssembly</div>
-        <div class="feature-pill">📱 Сенсорне керування для планшетів</div>
-        <div class="feature-pill">🎵 Оригінальний саундтрек і озвучка</div>
-        <div class="feature-pill">🏰 Усі замки, істоти та кампанії</div>
-        <div class="feature-pill">💾 Автозбереження у пам'ять пристрою</div>
+      <div class="stats-row">
+        <span class="stat-chip" id="stat-count">🎮 Ігор у каталозі: 2</span>
+        <span class="stat-chip">📱 Адаптовано для ПК і планшетів</span>
+        <span class="stat-chip">⚡ WebAssembly + HTML5 Canvas</span>
       </div>
-    </div>
+    </section>
 
-  </div>
+    <section class="games-grid" id="games-grid"></section>
+  </main>
 
-  <!-- Touch Controls Modal (for Android tablet/phone players) -->
-  <div class="modal-overlay" id="modal-touch">
-    <div class="parchment-modal">
-      <div class="modal-header">
-        <h3 class="modal-title">📱 Сенсорне керування на планшеті</h3>
-        <button class="modal-close" data-close="modal-touch">&times;</button>
-      </div>
-
-      <div class="touch-grid">
-        <div class="touch-item">
-          <div class="touch-item-icon">👆</div>
-          <div class="touch-item-content">
-            <h4>Одиночний тап (Ліва кнопка миші)</h4>
-            <p>Вибір героя, переміщення по карті пригод, будівництво споруд у замку, вибір загонів та атака на полі бою.</p>
-          </div>
-        </div>
-
-        <div class="touch-item">
-          <div class="touch-item-icon">⏱️</div>
-          <div class="touch-item-content">
-            <h4>Довгий тап з утриманням (Права кнопка миші)</h4>
-            <p>Затисніть палець на будь-якому монстрі, замку чи предметі, щоб відкрити його повні характеристики, опис та показники броні/шкоди.</p>
-          </div>
-        </div>
-
-        <div class="touch-item">
-          <div class="touch-item-icon">✌️</div>
-          <div class="touch-item-content">
-            <h4>Два пальці / Проведення (Pinch-to-zoom & Pan)</h4>
-            <p>Проводьте двома пальцями для швидкого переміщення карти пригод та зведення/розведення пальців для регулювання масштабу.</p>
-          </div>
-        </div>
-
-        <div class="touch-item">
-          <div class="touch-item-icon">📲</div>
-          <div class="touch-item-content">
-            <h4>Режим на весь екран (PWA)</h4>
-            <p>У меню браузера на планшеті (Chrome / Safari / Firefox) виберіть <strong>«Додати на головний екран»</strong>. Гра відкриватиметься на повний екран без рамок і рядка пошуку, як рідний додаток!</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-footer">
-        Порада: Для найкомфортнішої гри на планшеті використовуйте альбомну (горизонтальну) орієнтацію екрана.
-      </div>
-    </div>
-  </div>
-
-  <!-- Saves & Cloud Modal -->
-  <div class="modal-overlay" id="modal-save">
-    <div class="parchment-modal">
-      <div class="modal-header">
-        <h3 class="modal-title">💾 Збереження гри та офлайн</h3>
-        <button class="modal-close" data-close="modal-save">&times;</button>
-      </div>
-
-      <div class="touch-grid">
-        <div class="touch-item">
-          <div class="touch-item-icon">📁</div>
-          <div class="touch-item-content">
-            <h4>Локальне сховище (IndexedDB)</h4>
-            <p>Усі ваші збереження записуються безпосередньо у внутрішнє сховище вашого браузера (IndexedDB). Закриття сторінки не видаляє збережений прогрес.</p>
-          </div>
-        </div>
-
-        <div class="touch-item">
-          <div class="touch-item-icon">⚡</div>
-          <div class="touch-item-content">
-            <h4>Гра без інтернету</h4>
-            <p>В ігровому меню натисніть <strong>«Без інтернету»</strong> та збережіть ресурси у кеш браузера — після цього Герої працюватимуть навіть у дорозі без підключення до мережі!</p>
-          </div>
-        </div>
-
-        <div class="touch-item">
-          <div class="touch-item-icon">⚔️</div>
-          <div class="touch-item-content">
-            <h4>Власні карти та моди</h4>
-            <p>Якщо ви маєте власні карти (.h3m) або файли на планшеті, ви можете скористатися кнопкою вибору папки у меню гри, щоб підвантажити їх.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-footer">
-        Зберігайтеся через оригінальне меню гри: <em>Системне меню → Зберегти гру</em> перед завершенням сесії.
-      </div>
-    </div>
-  </div>
+  <footer class="portal-footer">
+    WebGame Hub • Колекція веб-адаптацій класичних ігор • Підтримка PWA та повноекранного режиму
+  </footer>
 
   <script>
-    const topBar = document.getElementById('top-bar');
-    const gameViewport = document.getElementById('game-viewport');
-    const gameIframe = document.getElementById('game-iframe');
-    const splashScreen = document.getElementById('splash-screen');
-    const btnStart = document.getElementById('btn-start-game');
-    const btnFullscreen = document.getElementById('btn-fullscreen');
-    const hudFullscreen = document.getElementById('hud-fullscreen');
-    const hudToggleBar = document.getElementById('hud-toggle-bar');
-    const btnTouchGuide = document.getElementById('btn-touch-guide');
-    const btnSaveGuide = document.getElementById('btn-save-guide');
-    const btnDirectLink = document.getElementById('btn-direct-link');
-
-    const modalTouch = document.getElementById('modal-touch');
-    const modalSave = document.getElementById('modal-save');
-
-    // Launch game engine
-    function launchGame() {
-      if (gameIframe.src === 'about:blank') {
-        gameIframe.src = gameIframe.getAttribute('data-src');
+    // Каталог ігор — щоб додати нову гру, просто додайте об'єкт у цей список!
+    const GAMES = [
+      {
+        id: 'heroes3',
+        title: 'Heroes of Might and Magic III',
+        subtitle: 'Complete Edition (1999) • Покрокова стратегія',
+        category: 'tbs',
+        theme: 'theme-homm3',
+        emblem: '🏰',
+        badges: [
+          { text: '1:1 WASM', cls: 'red' },
+          { text: 'Покрокова', cls: '' }
+        ],
+        description:
+          'Культові «Герої Меча і Магії III» прямо у браузері: оригінальний рушій WebAssembly, усі замки, кампанії, істоти, магія, музика Пола Ромеро та сенсорне керування.',
+        tags: ['WebAssembly', 'Сенсор + ПК', 'Офлайн сейви', 'Кампанії'],
+        url: './games/heroes3/index.html',
+        playable: true
+      },
+      {
+        id: 'aoe2',
+        title: 'Age of Empires II: The Age of Kings',
+        subtitle: 'Ensemble Studios (1999) • Стратегія в реальному часі',
+        category: 'rts',
+        theme: 'theme-aoe2',
+        emblem: '👑',
+        badges: [
+          { text: 'WASM + Canvas RTS', cls: 'blue' },
+          { text: 'RTS', cls: 'green' }
+        ],
+        description:
+          'Легендарна середньовічна RTS у браузері: запускайте 1:1 WebAssembly-рушій Age of Empires II або вбудовану швидку веб-кампанію (ресурси, будівництво, епохи, армія, ШІ та сенсорне керування).',
+        tags: ['RTS', 'WASM + Офлайн RTS', 'Епохи та замки', 'ПК + Планшет'],
+        url: './games/aoe2/index.html',
+        playable: true
+      },
+      {
+        id: 'katanaut-web',
+        title: 'Katanaut: Neon Drift',
+        subtitle: 'Кіберпанк-екшн / Рогалик з катаною',
+        category: 'action',
+        theme: 'theme-katanaut',
+        emblem: '⚡',
+        badges: [
+          { text: 'ACTION', cls: 'red' },
+          { text: 'HTML5 60 FPS', cls: 'blue' }
+        ],
+        description:
+          'Швидкий веб-слешер у дусі Katanaut на покинутій космічній станції: 3-ударне комбо катаною, відбиття плазмових пострілів, фазовий ривок, кібер-імпланти після кожної хвилі та бос OMEGA-9.',
+        tags: ['Катана + Парирування', 'Рогалик', 'Боси', 'Клавіатура + Геймпад'],
+        url: './games/katanaut-web/index.html',
+        playable: true
+      },
+      {
+        id: 'retro-console',
+        title: 'PlayStation 1 & Retro Console',
+        subtitle: 'PS1 / PSP / SEGA / SNES / GBA / NES / N64',
+        category: 'console',
+        theme: 'theme-ps1',
+        emblem: '🎮',
+        badges: [
+          { text: 'PS1 WASM', cls: 'blue' },
+          { text: '7 КОНСОЛЕЙ', cls: 'green' }
+        ],
+        description:
+          'Запускайте власні ігри PlayStation 1 (та ще 6 класичних консолей) прямо у браузері через WebAssembly! Локальне завантаження файлів, Save States, підтримка DualShock та сенсорний геймпад.',
+        tags: ['PlayStation 1', 'Save States', 'DualShock + Сенсор', '100% Локально'],
+        url: './games/retro-console/index.html',
+        playable: true
+      },
+      {
+        id: 'brutal-doom',
+        title: 'Brutal DOOM',
+        subtitle: 'GZDoom WebAssembly + 3D Raycaster FPS',
+        category: 'action',
+        theme: 'theme-doom',
+        emblem: '🔥',
+        badges: [
+          { text: 'GZDoom WASM', cls: 'red' },
+          { text: '3D FPS', cls: '' }
+        ],
+        description:
+          'Легендарний Brutal DOOM прямо у браузері: запускайте 1:1 GZDoom WebAssembly-порт (із підтримкою Brutal Doom, Project Brutality та власних WAD/PK3) або миттєвий вбудований 3D-шутер офлайн!',
+        tags: ['Brutal DOOM', 'GZDoom WASM', '3D Raycaster', 'WASD + Сенсор'],
+        url: './games/brutal-doom/index.html',
+        playable: true
+      },
+      {
+        id: 'quake2',
+        title: 'Quake II',
+        subtitle: 'id Software (1997) • WebGL 2 WASM & Multiplayer',
+        category: 'action',
+        theme: 'theme-quake2',
+        emblem: '⚙️',
+        badges: [
+          { text: 'QWASM2', cls: 'red' },
+          { text: 'FPS + MP', cls: '' }
+        ],
+        description:
+          'Класичний Quake II у браузері: нативний C-рушій Qwasm2 (Yamagi Quake II з WebGL 2 та підтримкою .pak) і швидкі Deathmatch-арени на DOS.Zone до 32 гравців.',
+        tags: ['WebGL 2 WASM', 'Мультиплеєр', 'Боти', 'ПК + Сенсор'],
+        url: './games/quake2/index.html',
+        playable: true
+      },
+      {
+        id: 'duke3d',
+        title: 'Duke Nukem 3D',
+        subtitle: '3D Realms (1996) • EDuke32 WASM & DOS.Zone',
+        category: 'action',
+        theme: 'theme-duke3d',
+        emblem: '☢️',
+        badges: [
+          { text: 'EDUKE32 WASM', cls: 'blue' },
+          { text: '3D FPS', cls: 'green' }
+        ],
+        description:
+          'Легендарний Duke Nukem 3D у браузері: сучасний WebAssembly-порт EDuke32 із плавною мишею та WebRTC мультиплеєром або класичний DOS.Zone із сенсорними кнопками.',
+        tags: ['EDuke32 WASM', 'DOS.Zone', 'Мультиплеєр', 'ПК + Планшет'],
+        url: './games/duke3d/index.html',
+        playable: true
+      },
+      {
+        id: 'halflife2',
+        title: 'Half-Life (Xash3D)',
+        subtitle: 'Valve • WebXash WASM + DOS.Zone Deathmatch',
+        category: 'action',
+        theme: 'theme-hl2',
+        emblem: 'λ',
+        badges: [
+          { text: 'XASH3D WASM', cls: 'red' },
+          { text: 'WEBGL', cls: 'blue' }
+        ],
+        description:
+          'Культовий Half-Life у браузері через WebXash (Uplink, Day One + підтримка власної папки valve/CS 1.6) та миттєвий онлайн-мультиплеєр Half-Life Deathmatch (Crossfire)!',
+        tags: ['Half-Life', 'WebXash WASM', 'Deathmatch', 'ПК + Сенсор'],
+        url: './games/halflife2/index.html',
+        playable: true
+      },
+      {
+        id: 'next-slot',
+        title: 'Наступна гра колекції',
+        subtitle: 'Слот готовий для додавання',
+        category: 'all',
+        theme: 'theme-soon',
+        emblem: '✨',
+        badges: [
+          { text: 'Скоро', cls: '' }
+        ],
+        description:
+          'Портал спроєктований модульно: сюди легко додати третю, четверту й наступні ігри (Warcraft II, Red Alert, StarCraft, Civilization або власні HTML5-ігри).',
+        tags: ['Модульний каталог', 'Готово до розширення'],
+        url: '#',
+        playable: false
       }
-      splashScreen.classList.add('started');
-    }
+    ];
 
-    btnStart.addEventListener('click', () => {
-      launchGame();
-      toggleFullscreen(true);
-    });
+    const grid = document.getElementById('games-grid');
+    const searchInput = document.getElementById('search-input');
+    const filterPills = document.getElementById('filter-pills');
+    const statCount = document.getElementById('stat-count');
 
-    // Toggle Fullscreen with Browser API
-    function toggleFullscreen(requestOnly = false) {
-      const docEl = document.documentElement;
-      if (!document.fullscreenElement) {
-        if (docEl.requestFullscreen) {
-          docEl.requestFullscreen().catch(() => {});
-        } else if (docEl.webkitRequestFullscreen) {
-          docEl.webkitRequestFullscreen();
-        }
-      } else if (!requestOnly) {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      }
-    }
+    let activeFilter = 'all';
 
-    btnFullscreen.addEventListener('click', () => toggleFullscreen());
-    hudFullscreen.addEventListener('click', () => toggleFullscreen());
+    function renderGames() {
+      const q = searchInput.value.trim().toLowerCase();
+      const playableTotal = GAMES.filter(g => g.playable).length;
+      statCount.textContent = `🎮 Ігор у каталозі: ${playableTotal}`;
 
-    // Toggle Top Navigation Bar
-    hudToggleBar.addEventListener('click', () => {
-      topBar.classList.toggle('hidden-bar');
-      gameViewport.classList.toggle('fullscreen-mode');
-    });
-
-    // Modal helpers
-    function openModal(modal) {
-      modal.classList.add('open');
-    }
-
-    function closeModal(modal) {
-      modal.classList.remove('open');
-    }
-
-    btnTouchGuide.addEventListener('click', () => openModal(modalTouch));
-    btnSaveGuide.addEventListener('click', () => openModal(modalSave));
-
-    document.querySelectorAll('.modal-close').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-close');
-        const target = document.getElementById(id);
-        if (target) closeModal(target);
+      const filtered = GAMES.filter(game => {
+        const matchesCat = activeFilter === 'all' || game.category === activeFilter;
+        const matchesSearch =
+          !q ||
+          game.title.toLowerCase().includes(q) ||
+          game.subtitle.toLowerCase().includes(q) ||
+          game.description.toLowerCase().includes(q) ||
+          game.tags.some(t => t.toLowerCase().includes(q));
+        return matchesCat && matchesSearch;
       });
+
+      grid.innerHTML = filtered.map(game => `
+        <article class="game-card">
+          <div class="card-artwork ${game.theme}">
+            <div class="artwork-emblem">${game.emblem}</div>
+            <div class="card-badges">
+              ${game.badges.map(b => `<span class="badge ${b.cls}">${b.text}</span>`).join('')}
+            </div>
+            <div class="card-title-block">
+              <h3>${game.title}</h3>
+              <div class="subtitle">${game.subtitle}</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-desc">${game.description}</p>
+            <div class="card-tags">
+              ${game.tags.map(t => `<span class="mini-tag">${t}</span>`).join('')}
+            </div>
+            <div class="card-actions">
+              ${
+                game.playable
+                  ? `<a class="btn-play" href="${game.url}">⚔️ ГРАТИ</a>`
+                  : `<span class="btn-play disabled">🔒 Слот очікує гру</span>`
+              }
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    searchInput.addEventListener('input', renderGames);
+    filterPills.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderGames();
     });
 
-    document.querySelectorAll('.modal-overlay').forEach(modal => {
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal(modal);
-      });
-    });
-
-    // Direct standalone link
-    btnDirectLink.addEventListener('click', () => {
-      window.open('https://homm3.xyz/port/game.html?play=1', '_blank', 'noopener,noreferrer');
-    });
-
-    // Auto-hide top bar on mobile landscape when game starts
-    window.addEventListener('resize', () => {
-      if (window.innerWidth > window.innerHeight && splashScreen.classList.contains('started')) {
-        // Landscape orientation on mobile/tablet: auto-collapse top bar for full immersion
-        topBar.classList.add('hidden-bar');
-        gameViewport.classList.add('fullscreen-mode');
-      }
-    });
+    renderGames();
   </script>
 </body>
 </html>

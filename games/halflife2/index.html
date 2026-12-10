@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Half-Life — Xash3D WebAssembly & Deathmatch Edition</title>
+  <meta name="description" content="Half-Life (Xash3D WebAssembly: Uplink, Day One, власні файли Steam) та Half-Life Deathmatch (DOS.Zone) прямо у веб-браузері.">
+  <meta name="theme-color" content="#100a06">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --hev: #ff7a00;
+      --hev-glow: #ffb347;
+      --steel: #2c3540;
+      --bg: #0c0a08;
+      --panel: #171310;
+      --border: #5c3a14;
+      --text: #f3e8da;
+      --muted: #b5a28e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .top-bar {
+      height: 48px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(28, 20, 14, 0.98) 0%, rgba(12, 10, 8, 0.96) 100%);
+      border-bottom: 2px solid var(--hev);
+      box-shadow: 0 4px 18px rgba(255, 122, 0, 0.28);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 900;
+      color: var(--hev-glow); text-shadow: 0 0 12px rgba(255, 122, 0, 0.65);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 10px; background: linear-gradient(135deg, #ea580c, #7c2d12);
+      border: 1px solid #fdba74; color: #fff; padding: 2px 7px; border-radius: 3px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      background: rgba(28, 20, 14, 0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s; white-space: nowrap;
+    }
+
+    .btn:hover, .btn.active {
+      border-color: var(--hev); color: #fff;
+      background: linear-gradient(135deg, #7c3508, #331504);
+      box-shadow: 0 0 12px rgba(255, 122, 0, 0.4);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #ea580c, #7c2d12); border-color: #fed7aa; color: #fff;
+    }
+
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; background: #000; }
+
+    .splash {
+      position: absolute; inset: 0; z-index: 40;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 122, 0, 0.24), transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(44, 53, 64, 0.35), transparent 55%),
+        linear-gradient(180deg, #120d09 0%, #1a140e 50%, #090807 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; overflow-y: auto;
+    }
+    .splash.hidden { display: none; }
+
+    .lambda-emblem {
+      width: 96px; height: 96px; border-radius: 50%; border: 3px solid var(--hev);
+      background: radial-gradient(circle at 35% 30%, #4d2608, #140a04);
+      display: grid; place-items: center; font-family: Georgia, serif;
+      font-size: 54px; font-weight: 900; color: var(--hev-glow);
+      box-shadow: 0 0 32px rgba(255, 122, 0, 0.55); margin-bottom: 16px;
+    }
+
+    .splash h1 {
+      font-family: 'Orbitron', sans-serif; font-size: clamp(28px, 6vw, 48px); font-weight: 900;
+      letter-spacing: 3px; color: var(--hev-glow); text-shadow: 0 0 22px rgba(255, 122, 0, 0.7);
+      margin-bottom: 10px;
+    }
+
+    .splash p { color: #e2d5c7; max-width: 600px; font-size: 14px; line-height: 1.55; margin-bottom: 24px; }
+
+    .mode-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px; width: 100%; max-width: 680px; margin-bottom: 20px;
+    }
+
+    .mode-card {
+      background: rgba(24, 18, 13, 0.92); border: 2px solid var(--border); border-radius: 10px;
+      padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mode-card:hover { border-color: var(--hev); transform: translateY(-2px); }
+    .mode-card h3 { font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--hev-glow); }
+    .mode-card p { font-size: 12px; margin: 0; color: var(--muted); flex: 1; }
+
+    .play-btn {
+      width: 100%; padding: 12px 16px; border-radius: 6px; border: 1px solid #fed7aa;
+      background: linear-gradient(180deg, #ea580c 0%, #7c2d12 100%);
+      color: #fff; font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800;
+      letter-spacing: 1px; cursor: pointer; box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45);
+    }
+    .play-btn.steel {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      border-color: #94a3b8;
+    }
+    .play-btn:hover { filter: brightness(1.15); }
+
+    .engine-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #000; }
+    .engine-view.active { display: flex; }
+
+    .engine-bar {
+      background: linear-gradient(90deg, #2b1808, #140e09); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; font-size: 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .engine-frame { flex: 1; width: 100%; border: none; background: #000; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: 100%; max-width: 540px; background: linear-gradient(145deg, #1d150e, #0f0b08);
+      border: 2px solid var(--hev); border-radius: 8px; padding: 20px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-header h3 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--hev-glow); }
+    .modal-close { background: none; border: none; color: var(--hev); font-size: 24px; cursor: pointer; }
+    .guide-item {
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px; color: #eadcd0; line-height: 1.5;
+    }
+    .guide-item strong { font-family: 'Orbitron', sans-serif; color: var(--hev-glow); display: block; margin-bottom: 3px; font-size: 12px; }
+
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>λ HALF-LIFE</span>
+          <span class="badge">XASH3D WASM</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-hl2">λ <span>WebXash (HL1)</span></button>
+        <button class="btn" id="btn-hl1">☣️ <span>DOS.Zone HLDM</span></button>
+        <button class="btn" id="btn-guide">📖 <span>Керування</span></button>
+        <button class="btn primary" id="btn-fullscreen">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="splash" id="splash">
+        <div class="lambda-emblem">λ</div>
+        <h1>HALF-LIFE</h1>
+        <p>
+          Культовий шутер Valve на рушії <b>Xash3D FWGS (WebAssembly + WebGL)</b> прямо у браузері!<br>
+          <em>(Веб-демо Half-Life 2 <code>hl2.slqnt.dev</code> автор закрив на Vercel, тож тут підключені стабільні робочі порти Half-Life.)</em>
+        </p>
+
+        <div class="mode-cards">
+          <div class="mode-card">
+            <h3>λ WebXash — Half-Life (Xash3D WASM)</h3>
+            <p>
+              Офіційний open-source порт <code>x8bitrain.github.io/webXash/</code>: одразу доступні демо-кампанії <b>Half-Life: Uplink</b> і <b>Day One</b>, а також можна підвантажити власну папку <code>valve</code> зі Steam для повної гри чи CS 1.6!
+            </p>
+            <button class="play-btn" id="start-hl2">λ ЗАПУСТИТИ WEBXASH</button>
+          </div>
+
+          <div class="mode-card">
+            <h3>☣️ Half-Life: Deathmatch (DOS.Zone)</h3>
+            <p>
+              Миттєвий онлайн-мультиплеєр <code>dos.zone/hldm/</code>: легендарна карта Crossfire, боти, швидкі матчі та сенсорне керування!
+            </p>
+            <button class="play-btn steel" id="start-hl1">☣️ ЗАПУСТИТИ DEATHMATCH</button>
+          </div>
+        </div>
+
+        <a href="../../index.html" class="btn" style="padding:8px 16px;">← Повернутися до каталогу ігор</a>
+      </section>
+
+      <section class="engine-view" id="engine-view">
+        <div class="engine-bar">
+          <span id="engine-label">λ <strong>WebXash (Xash3D WebAssembly)</strong></span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a class="btn primary" id="direct-link" href="https://x8bitrain.github.io/webXash/" target="_blank" rel="noopener noreferrer">↗ Відкрити на окремій вкладці</a>
+          </div>
+        </div>
+        <iframe
+          id="game-frame"
+          class="engine-frame"
+          src="about:blank"
+          allow="autoplay; fullscreen; pointer-lock; gamepad; cross-origin-isolated"
+          allowfullscreen>
+        </iframe>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal-guide">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📖 Керування Half-Life 2 / Half-Life 1</h3>
+        <button class="modal-close" data-close="modal-guide">&times;</button>
+      </div>
+      <div class="guide-item">
+        <strong>🖱️ Класичне керування ПК</strong>
+        <b>WASD</b> — рух • <b>Миша</b> — огляд • <b>ЛКМ / ПКМ</b> — основний / альтернативний вогонь (для Гравітаційної гармати ПКМ — притягнути, ЛКМ — кинути!) • <b>E</b> — дія • <b>F</b> — ліхтарик • <b>Shift</b> — біг • <b>R</b> — перезарядка • <b>Space</b> — стрибок • <b>Ctrl</b> — присісти.
+      </div>
+      <div class="guide-item">
+        <strong>⚡ Важливо для Half-Life 2 WASM</strong>
+        Source Engine у WebAssembly потребує <code>SharedArrayBuffer</code> (крос-доменної ізоляції). Якщо гра не стартує всередині рамки <code>iframe</code> — натисніть кнопку <b>«↗ Відкрити на окремій вкладці»</b>, де вона запускається напряму з повним доступом до WebGL 2!
+      </div>
+      <div class="guide-item">
+        <strong>💾 Збереження прогресу</strong>
+        Збереження записуються у локальне сховище браузера (IndexedDB / OPFS). Також доступна класична консоль розробника на клавішу <code>~</code>.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SOURCES = {
+      hl2: {
+        url: 'https://x8bitrain.github.io/webXash/',
+        label: 'λ <strong>WebXash (Xash3D WASM)</strong> — Half-Life Uplink / Day One + власна папка valve',
+      },
+      hl1: {
+        url: 'https://dos.zone/hldm/',
+        label: '☣️ <strong>Half-Life: Deathmatch (DOS.Zone)</strong> — онлайн-арена, Crossfire та боти',
+      }
+    };
+
+    const splash = document.getElementById('splash');
+    const engineView = document.getElementById('engine-view');
+    const gameFrame = document.getElementById('game-frame');
+    const engineLabel = document.getElementById('engine-label');
+    const directLink = document.getElementById('direct-link');
+    const btnHl2 = document.getElementById('btn-hl2');
+    const btnHl1 = document.getElementById('btn-hl1');
+    const modalGuide = document.getElementById('modal-guide');
+
+    function launch(key) {
+      const cfg = SOURCES[key];
+      splash.classList.add('hidden');
+      engineView.classList.add('active');
+      gameFrame.src = cfg.url;
+      engineLabel.innerHTML = cfg.label;
+      directLink.href = cfg.url;
+      btnHl2.classList.toggle('active', key === 'hl2');
+      btnHl1.classList.toggle('active', key === 'hl1');
+    }
+
+    document.getElementById('start-hl2').addEventListener('click', () => launch('hl2'));
+    document.getElementById('start-hl1').addEventListener('click', () => launch('hl1'));
+    btnHl2.addEventListener('click', () => launch('hl2'));
+    btnHl1.addEventListener('click', () => launch('hl1'));
+
+    document.getElementById('btn-guide').addEventListener('click', () => modalGuide.classList.add('open'));
+    document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', () => modalGuide.classList.remove('open')));
+    modalGuide.addEventListener('click', (e) => { if (e.target === modalGuide) modalGuide.classList.remove('open'); });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+  </script>
+</body>
+</html>

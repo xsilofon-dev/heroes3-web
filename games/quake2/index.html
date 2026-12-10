@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Quake II — WebAssembly & Multiplayer Edition</title>
+  <meta name="description" content="Quake II у веб-браузері: нативний WebAssembly-порт Qwasm2 (Yamagi Quake II, WebGL 2) та мультиплеєр DOS.Zone.">
+  <meta name="theme-color" content="#100c08">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --amber: #f59e0b;
+      --rust: #b45309;
+      --bright: #fde68a;
+      --bg: #0c0a08;
+      --panel: #1a140e;
+      --border: #593b1a;
+      --text: #f3e6d3;
+      --muted: #b59d82;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .top-bar {
+      height: 48px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(28, 20, 12, 0.98) 0%, rgba(12, 10, 8, 0.95) 100%);
+      border-bottom: 2px solid var(--amber);
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.25);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 900;
+      color: var(--bright); text-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 10px; background: linear-gradient(135deg, #d97706, #78350f);
+      border: 1px solid #fbbf24; color: #fff; padding: 2px 7px; border-radius: 3px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 6px; }
+
+    .btn {
+      background: rgba(30, 22, 14, 0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s; white-space: nowrap;
+    }
+
+    .btn:hover, .btn.active {
+      border-color: var(--amber); color: #fff;
+      background: linear-gradient(135deg, #693c11, #2e1906);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #d97706, #7c2d12); border-color: #fde68a; color: #fff;
+    }
+
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; background: #000; }
+
+    .splash {
+      position: absolute; inset: 0; z-index: 40;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.22), transparent 55%),
+        radial-gradient(circle at 50% 85%, rgba(180, 83, 9, 0.18), transparent 55%),
+        linear-gradient(180deg, #140f0a 0%, #1d150c 50%, #090705 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; overflow-y: auto;
+    }
+    .splash.hidden { display: none; }
+
+    .q2-emblem {
+      width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--amber);
+      background: radial-gradient(circle at 35% 30%, #4d2c0b, #140b04);
+      display: grid; place-items: center; font-family: 'Orbitron', sans-serif;
+      font-size: 38px; font-weight: 900; color: var(--bright);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.45); margin-bottom: 16px;
+    }
+
+    .splash h1 {
+      font-family: 'Orbitron', sans-serif; font-size: clamp(28px, 6vw, 48px); font-weight: 900;
+      letter-spacing: 3px; color: var(--bright); text-shadow: 0 0 22px rgba(245, 158, 11, 0.7);
+      margin-bottom: 10px;
+    }
+
+    .splash p { color: #e2d1bc; max-width: 580px; font-size: 14px; line-height: 1.55; margin-bottom: 24px; }
+
+    .mode-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px; width: 100%; max-width: 660px; margin-bottom: 20px;
+    }
+
+    .mode-card {
+      background: rgba(24, 17, 10, 0.92); border: 2px solid var(--border); border-radius: 10px;
+      padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mode-card:hover { border-color: var(--amber); transform: translateY(-2px); }
+    .mode-card h3 { font-family: 'Orbitron', sans-serif; font-size: 15px; color: var(--bright); }
+    .mode-card p { font-size: 12px; margin: 0; color: var(--muted); flex: 1; }
+
+    .play-btn {
+      width: 100%; padding: 12px 16px; border-radius: 6px; border: 1px solid #fde68a;
+      background: linear-gradient(180deg, #d97706 0%, #78350f 100%);
+      color: #fff; font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800;
+      letter-spacing: 1px; cursor: pointer; box-shadow: 0 4px 16px rgba(217, 119, 6, 0.45);
+    }
+    .play-btn.alt { background: linear-gradient(180deg, #b45309 0%, #5c2408 100%); }
+    .play-btn:hover { filter: brightness(1.15); }
+
+    .engine-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #000; }
+    .engine-view.active { display: flex; }
+
+    .engine-bar {
+      background: linear-gradient(90deg, #2b1a0a, #170f07); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; font-size: 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    .engine-frame { flex: 1; width: 100%; border: none; background: #000; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: 100%; max-width: 520px; background: linear-gradient(145deg, #1d140c, #0f0a06);
+      border: 2px solid var(--amber); border-radius: 8px; padding: 20px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-header h3 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--bright); }
+    .modal-close { background: none; border: none; color: var(--amber); font-size: 24px; cursor: pointer; }
+    .guide-item {
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px; color: #e8d8c4; line-height: 1.5;
+    }
+    .guide-item strong { font-family: 'Orbitron', sans-serif; color: var(--bright); display: block; margin-bottom: 3px; font-size: 12px; }
+
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>⚙️ QUAKE II</span>
+          <span class="badge">WEBGL2 WASM</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-qwasm">⚡ <span>Qwasm2 (Single)</span></button>
+        <button class="btn" id="btn-doszone">🌐 <span>DOS.Zone MP</span></button>
+        <button class="btn" id="btn-guide">📖 <span>Керування</span></button>
+        <button class="btn primary" id="btn-fullscreen">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="splash" id="splash">
+        <div class="q2-emblem">QII</div>
+        <h1>QUAKE II</h1>
+        <p>
+          Легендарний sci-fi шутер від id Software (1997) прямо у браузері!<br>
+          Обирайте нативний WebAssembly-порт <b>Qwasm2</b> (WebGL 2, кампанія + підтримка власних <code>.pak</code>) або <b>DOS.Zone</b> для швидкого мультиплеєру й ботів.
+        </p>
+
+        <div class="mode-cards">
+          <div class="mode-card">
+            <h3>⚡ Qwasm2 (Yamagi Quake II WASM)</h3>
+            <p>
+              Повноцінний C-рушій із прискоренням WebGL 2, 60 FPS, сучасною мишкою, кампанією (демо запускається одразу; можна підвантажити свої <code>pak0.pak</code>).
+            </p>
+            <button class="play-btn" id="start-qwasm">⚡ ЗАПУСТИТИ QWASM2</button>
+          </div>
+
+          <div class="mode-card">
+            <h3>🌐 DOS.Zone Quake II (Мультиплеєр)</h3>
+            <p>
+              Онлайн-арени Deathmatch до 32 гравців, гра з ботами, миттєвий запуск і сенсорне керування для смартфонів та планшетів.
+            </p>
+            <button class="play-btn alt" id="start-doszone">🌐 ЗАПУСТИТИ DOS.ZONE Q2</button>
+          </div>
+        </div>
+
+        <a href="../../index.html" class="btn" style="padding:8px 16px;">← Повернутися до каталогу ігор</a>
+      </section>
+
+      <section class="engine-view" id="engine-view">
+        <div class="engine-bar">
+          <span id="engine-label">⚡ <strong>Qwasm2 (Yamagi Quake II WebAssembly)</strong></span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <a class="btn primary" id="direct-link" href="https://qwasm2.m-h.org.uk/" target="_blank" rel="noopener noreferrer">↗ Відкрити на окремій вкладці</a>
+          </div>
+        </div>
+        <iframe
+          id="game-frame"
+          class="engine-frame"
+          src="about:blank"
+          allow="autoplay; fullscreen; pointer-lock; gamepad; cross-origin-isolated"
+          allowfullscreen>
+        </iframe>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal-guide">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📖 Керування Quake II</h3>
+        <button class="modal-close" data-close="modal-guide">&times;</button>
+      </div>
+      <div class="guide-item">
+        <strong>🖱️ Класичне керування ПК</strong>
+        <b>WASD</b> — рух • <b>Миша</b> — огляд (клікніть по вікну гри для захоплення миші) • <b>ЛКМ</b> — вогонь • <b>Space</b> — стрибок • <b>C / Ctrl</b> — присісти • <b>1–0 / Колесо миші</b> — зміна зброї.
+      </div>
+      <div class="guide-item">
+        <strong>📱 На планшеті / телефоні</strong>
+        Обирайте режим <b>DOS.Zone MP</b> — там є вбудований віртуальний сенсорний геймпад.
+      </div>
+      <div class="guide-item">
+        <strong>💡 Якщо браузер блокує захоплення миші в рамці</strong>
+        Натисніть кнопку <b>«↗ Відкрити на окремій вкладці»</b> у верхній панелі — гра відкриється на повну вкладку з ідеальним <code>PointerLock</code>.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SOURCES = {
+      qwasm: {
+        url: 'https://qwasm2.m-h.org.uk/',
+        label: '⚡ <strong>Qwasm2 (Yamagi Quake II WebGL 2 WASM)</strong> — клікніть по грі для захоплення миші',
+      },
+      doszone: {
+        url: 'https://dos.zone/q2/',
+        label: '🌐 <strong>DOS.Zone Quake II</strong> — мультиплеєр, боти та сенсорне керування',
+      }
+    };
+
+    const splash = document.getElementById('splash');
+    const engineView = document.getElementById('engine-view');
+    const gameFrame = document.getElementById('game-frame');
+    const engineLabel = document.getElementById('engine-label');
+    const directLink = document.getElementById('direct-link');
+    const btnQwasm = document.getElementById('btn-qwasm');
+    const btnDoszone = document.getElementById('btn-doszone');
+    const modalGuide = document.getElementById('modal-guide');
+
+    function launch(key) {
+      const cfg = SOURCES[key];
+      splash.classList.add('hidden');
+      engineView.classList.add('active');
+      gameFrame.src = cfg.url;
+      engineLabel.innerHTML = cfg.label;
+      directLink.href = cfg.url;
+      btnQwasm.classList.toggle('active', key === 'qwasm');
+      btnDoszone.classList.toggle('active', key === 'doszone');
+    }
+
+    document.getElementById('start-qwasm').addEventListener('click', () => launch('qwasm'));
+    document.getElementById('start-doszone').addEventListener('click', () => launch('doszone'));
+    btnQwasm.addEventListener('click', () => launch('qwasm'));
+    btnDoszone.addEventListener('click', () => launch('doszone'));
+
+    document.getElementById('btn-guide').addEventListener('click', () => modalGuide.classList.add('open'));
+    document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', () => modalGuide.classList.remove('open')));
+    modalGuide.addEventListener('click', (e) => { if (e.target === modalGuide) modalGuide.classList.remove('open'); });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+  </script>
+</body>
+</html>

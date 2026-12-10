@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>KATANAUT: Neon Drift — Web Action Edition</title>
+  <meta name="description" content="Швидкий кіберпанк-екшн з катаною на космічній станції у браузері: комбо, ривок, відбиття пострілів, апгрейди та боси.">
+  <meta name="theme-color" content="#070912">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Orbitron:wght@600;800;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --cyan: #38f2ff;
+      --magenta: #ff2e88;
+      --crimson: #ff3b4e;
+      --gold: #f5ca47;
+      --bg: #070912;
+      --panel: #0e1324;
+      --border: #25345c;
+      --text: #e6f2ff;
+      --muted: #8da2c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .app-root {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      height: 46px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(14, 19, 36, 0.98) 0%, rgba(7, 9, 18, 0.95) 100%);
+      border-bottom: 2px solid var(--cyan);
+      box-shadow: 0 0 18px rgba(56, 242, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 50;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(56, 242, 255, 0.6);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 10px;
+      background: linear-gradient(135deg, var(--magenta), #7a0c3e);
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 3px;
+      letter-spacing: 0.8px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      background: rgba(18, 26, 48, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 242, 255, 0.35);
+    }
+
+    .btn.accent {
+      background: linear-gradient(135deg, #0b6d85, #08394c);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #05070e;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* In-Game HUD Overlay */
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+      gap: 10px;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 190px;
+      max-width: 260px;
+      background: rgba(7, 10, 20, 0.72);
+      border: 1px solid rgba(56, 242, 255, 0.35);
+      border-radius: 6px;
+      padding: 8px 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.12s;
+    }
+
+    .bar-fill.hp {
+      background: linear-gradient(90deg, #ff2e55, #ff6b81);
+      box-shadow: 0 0 8px rgba(255, 46, 85, 0.7);
+    }
+
+    .bar-fill.energy {
+      background: linear-gradient(90deg, #12b8ff, #38f2ff);
+      box-shadow: 0 0 8px rgba(56, 242, 255, 0.7);
+    }
+
+    .stats-pill {
+      background: rgba(7, 10, 20, 0.78);
+      border: 1px solid rgba(255, 46, 136, 0.45);
+      border-radius: 6px;
+      padding: 8px 12px;
+      text-align: right;
+      font-size: 11px;
+      backdrop-filter: blur(4px);
+    }
+
+    .stats-pill .wave {
+      color: var(--magenta);
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .stats-pill .score {
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    /* Boss Bar */
+    .boss-bar-wrap {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 55vw);
+      background: rgba(12, 6, 14, 0.85);
+      border: 1px solid var(--crimson);
+      border-radius: 6px;
+      padding: 6px 10px;
+      z-index: 22;
+      display: none;
+      pointer-events: none;
+    }
+
+    .boss-bar-wrap.active {
+      display: block;
+    }
+
+    .boss-title {
+      font-size: 10px;
+      color: #ff8596;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    /* Touch Controls (visible on touch devices or toggled) */
+    .touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .touch-controls.visible {
+      display: flex;
+    }
+
+    .touch-pad {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .t-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(12, 18, 36, 0.72);
+      border: 2px solid rgba(56, 242, 255, 0.6);
+      color: #fff;
+      font-size: 20px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .t-btn.red { border-color: var(--magenta); background: rgba(66, 12, 36, 0.72); }
+    .t-btn.gold { border-color: var(--gold); background: rgba(54, 42, 10, 0.72); }
+    .t-btn:active { transform: scale(0.92); filter: brightness(1.3); }
+
+    /* Overlays (Splash, Upgrade, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at center, rgba(16, 22, 46, 0.92) 0%, rgba(5, 7, 14, 0.97) 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .overlay h1 {
+      font-size: clamp(26px, 5vw, 46px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-shadow: 0 0 24px rgba(56, 242, 255, 0.65), 0 0 6px var(--magenta);
+      margin-bottom: 10px;
+    }
+
+    .overlay p {
+      font-family: 'Marcellus', serif;
+      font-size: 15px;
+      color: #c5d6f2;
+      max-width: 560px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .controls-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 600px;
+      margin-bottom: 24px;
+    }
+
+    .chip {
+      background: rgba(16, 24, 48, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 5px 12px;
+      font-family: 'Marcellus', serif;
+      font-size: 12px;
+      color: #d6e6ff;
+    }
+
+    .hero-play-btn {
+      background: linear-gradient(135deg, #ff2e88, #8c0f48);
+      color: #fff;
+      border: 2px solid #ff8ec1;
+      border-radius: 8px;
+      padding: 14px 36px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(255, 46, 136, 0.55);
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+
+    .hero-play-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 36px rgba(56, 242, 255, 0.7);
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .upg-card {
+      background: linear-gradient(160deg, #131c36 0%, #090d1a 100%);
+      border: 2px solid var(--cyan);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+    }
+
+    .upg-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--magenta);
+      box-shadow: 0 0 24px rgba(255, 46, 136, 0.45);
+    }
+
+    .upg-card h3 {
+      font-size: 13px;
+      color: var(--cyan);
+    }
+
+    .upg-card p {
+      font-size: 12px;
+      margin: 0;
+      color: #b7c8e6;
+    }
+
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+      .bars { min-width: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>⚡ KATANAUT: NEON DRIFT</span>
+          <span class="badge">CYBER SLASHER</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-touch-toggle" title="Показати/приховати сенсорний геймпад">📱 <span>Геймпад</span></button>
+        <button class="btn" id="btn-sound" title="Звук">🔊</button>
+        <button class="btn accent" id="btn-fullscreen" title="На весь екран">⛶ <span>Екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-label"><span>❤️ ЗДОРОВ'Я</span><span id="hp-txt">100/100</span></div>
+            <div class="bar-track"><div class="bar-fill hp" id="hp-bar" style="width:100%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label"><span>⚡ ЕНЕРГІЯ [E]</span><span id="en-txt">50/100</span></div>
+            <div class="bar-track"><div class="bar-fill energy" id="en-bar" style="width:50%"></div></div>
+          </div>
+        </div>
+
+        <div class="stats-pill">
+          <div class="wave" id="wave-txt">СЕКТОР 1</div>
+          <div class="score" id="score-txt">Очки: 0 • Рекорд: 0</div>
+        </div>
+      </div>
+
+      <!-- Boss Health -->
+      <div class="boss-bar-wrap" id="boss-wrap">
+        <div class="boss-title" id="boss-name">⚠️ БОС СТАНЦІЇ: OMEGA-9</div>
+        <div class="bar-track"><div class="bar-fill hp" id="boss-bar" style="width:100%"></div></div>
+      </div>
+
+      <!-- Mobile Touch Gamepad -->
+      <div class="touch-controls" id="touch-controls">
+        <div class="touch-pad">
+          <button class="t-btn" id="t-left">◀</button>
+          <button class="t-btn" id="t-right">▶</button>
+          <button class="t-btn" id="t-jump">▲</button>
+        </div>
+        <div class="touch-pad">
+          <button class="t-btn gold" id="t-wave" title="Хвиля клинка">⚡</button>
+          <button class="t-btn" id="t-dash" title="Ривок">💨</button>
+          <button class="t-btn red" id="t-slash" title="Удар катаною">⚔️</button>
+        </div>
+      </div>
+
+      <!-- Splash Screen -->
+      <div class="overlay open" id="splash-overlay">
+        <h1>KATANAUT: NEON DRIFT</h1>
+        <p>
+          Веб-екшн у стилі <b>Katanaut</b> на покинутій орбітальній станції.<br>
+          Рубайте мутантів і дронів неоновою катаною, відбивайте плазмові постріли назад у ворогів, робіть невразливі ривки та збирайте кібер-імпланти!
+        </p>
+        <div class="controls-chips">
+          <span class="chip">⬅️➡️ A / D — рух</span>
+          <span class="chip">⬆️ W / Space — подвійний стрибок</span>
+          <span class="chip">⚔️ ЛКМ / J — 3-ударне комбо + відбиття куль</span>
+          <span class="chip">💨 Shift / ПКМ / K — фазовий ривок</span>
+          <span class="chip">⚡ E / Q — неонова хвиля клинка</span>
+        </div>
+        <button class="hero-play-btn" id="btn-start">⚔️ ПОЧАТИ ЗАЧИСТКУ</button>
+        <a href="../../index.html" class="btn" style="margin-top:14px; padding:8px 16px;">← Повернутися до каталогу ігор</a>
+      </div>
+
+      <!-- Roguelite Upgrade Modal -->
+      <div class="overlay" id="upgrade-overlay">
+        <h1 style="font-size:clamp(22px,4vw,32px);">⚡ СЕКТОР ЗАЧИЩЕНО!</h1>
+        <p style="margin-bottom:18px;">Оберіть один кібер-імплант перед наступною хвилею:</p>
+        <div class="upgrade-grid" id="upgrade-grid"></div>
+      </div>
+
+      <!-- Game Over Modal -->
+      <div class="overlay" id="gameover-overlay">
+        <h1 style="color:#ff3b4e;">СИГНАЛ ВТРАЧЕНО</h1>
+        <p id="gameover-stats">Ви протрималися до Сектору 1.</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+          <button class="hero-play-btn" id="btn-retry">🔄 СПРОБУВАТИ ЩЕ РАЗ</button>
+          <a href="../../index.html" class="btn" style="padding:12px 20px;">← До каталогу ігор</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./katanaut.js"></script>
+</body>
+</html>

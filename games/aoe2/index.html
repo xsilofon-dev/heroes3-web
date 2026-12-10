@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Age of Empires II: The Age of Kings — Web & Mobile Edition</title>
+  <meta name="description" content="Age of Empires II у веб-браузері: вбудована RTS-гра для ПК і планшетів + запуск 1:1 WebAssembly-рушія AoE2.">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #e2b857;
+      --gold-dark: #8c6724;
+      --gold-light: #fff1a8;
+      --royal: #21499b;
+      --royal-dark: #10244d;
+      --crimson: #9e2222;
+      --bg-deep: #0b0e14;
+      --panel-bg: #15120d;
+      --panel-border: #523e24;
+      --text: #f4e2bd;
+      --muted: #b7a488;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      height: 48px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(22, 18, 12, 0.98) 0%, rgba(11, 9, 7, 0.94) 100%);
+      border-bottom: 2px solid var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 100;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
+      gap: 8px;
+    }
+
+    .top-bar.hidden-bar {
+      display: none;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .crest-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, #21499b, #0e1d3d);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gold-light);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .badge-aoe {
+      background: linear-gradient(135deg, #21499b, #112859);
+      border: 1px solid #4f86e8;
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .bar-btn {
+      background: linear-gradient(180deg, #2a2015 0%, #16100a 100%);
+      color: var(--text);
+      border: 1px solid var(--gold-dark);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .bar-btn:hover, .bar-btn.active {
+      border-color: var(--gold-light);
+      color: #fff;
+      background: linear-gradient(180deg, #473520 0%, #24190d 100%);
+      box-shadow: 0 0 10px rgba(226, 184, 87, 0.35);
+    }
+
+    .bar-btn.primary-btn {
+      background: linear-gradient(180deg, #2b5bb8 0%, #15316b 100%);
+      border-color: #79a7ff;
+      color: #fff;
+    }
+
+    /* Main Workspace */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #0a0c10;
+    }
+
+    /* Built-in RTS Container */
+    .rts-container {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+    }
+
+    .rts-container.active {
+      display: flex;
+    }
+
+    /* AoE Resource HUD Bar */
+    .res-bar {
+      height: 36px;
+      background: linear-gradient(180deg, #241b11 0%, #140f09 100%);
+      border-bottom: 1px solid var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      font-size: 13px;
+      gap: 10px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .res-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .res-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+
+    .res-item small {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .age-badge {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #7c561a, #422c0c);
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    /* Canvas Area */
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #1b2a16;
+      touch-action: none;
+    }
+
+    #rts-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Toast / Event banner */
+    .event-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(16, 12, 8, 0.9);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s;
+      z-index: 20;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    .event-toast.show {
+      opacity: 1;
+    }
+
+    /* Bottom Command Deck (Classic AoE2 Panel) */
+    .command-deck {
+      height: 124px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #21180f 0%, #100b07 100%);
+      border-top: 2px solid var(--gold-dark);
+      display: grid;
+      grid-template-columns: 1fr auto 156px;
+      gap: 10px;
+      padding: 8px 10px;
+      align-items: center;
+    }
+
+    .cmd-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-content: center;
+      overflow-y: auto;
+      max-height: 106px;
+    }
+
+    .cmd-btn {
+      background: linear-gradient(180deg, #332617 0%, #1b130b 100%);
+      border: 1px solid var(--gold-dark);
+      border-radius: 5px;
+      color: var(--text);
+      padding: 5px 9px;
+      font-family: 'Marcellus', serif;
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 102px;
+      transition: all 0.15s;
+    }
+
+    .cmd-btn:hover:not(:disabled) {
+      border-color: var(--gold-light);
+      background: linear-gradient(180deg, #4b3720 0%, #261b0f 100%);
+      color: #fff;
+    }
+
+    .cmd-btn.placing {
+      border-color: #6df08a;
+      box-shadow: 0 0 12px rgba(109, 240, 138, 0.5);
+    }
+
+    .cmd-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .cmd-btn strong {
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      color: var(--gold-light);
+    }
+
+    .cmd-btn small {
+      font-size: 10px;
+      color: #c8b698;
+    }
+
+    .selection-info {
+      min-width: 175px;
+      max-width: 230px;
+      background: rgba(8, 6, 4, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      height: 106px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .selection-info h4 {
+      font-family: 'Cinzel', serif;
+      font-size: 12px;
+      color: var(--gold-light);
+      border-bottom: 1px solid rgba(226, 184, 87, 0.25);
+      padding-bottom: 3px;
+    }
+
+    .quick-select-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: #231910;
+      border: 1px solid var(--gold-dark);
+      color: var(--text);
+      font-size: 10px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover, .mini-btn.active {
+      border-color: var(--gold-light);
+      background: #3a2a19;
+      color: #fff;
+    }
+
+    .minimap-box {
+      width: 148px;
+      height: 104px;
+      border: 2px solid var(--gold-dark);
+      border-radius: 5px;
+      overflow: hidden;
+      background: #0d160b;
+      position: relative;
+      cursor: pointer;
+    }
+
+    #minimap-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* WASM Iframe Container */
+    .wasm-container {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      background: #000;
+    }
+
+    .wasm-container.active {
+      display: flex;
+    }
+
+    .wasm-notice {
+      background: linear-gradient(90deg, #162646, #1d150c);
+      border-bottom: 1px solid var(--gold-dark);
+      padding: 6px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .engine-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #000;
+    }
+
+    /* Splash Overlay */
+    .splash-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(33, 73, 155, 0.25), transparent 55%),
+        radial-gradient(circle at 50% 75%, rgba(226, 184, 87, 0.14), transparent 55%),
+        linear-gradient(180deg, #0b0e14 0%, #17120c 55%, #090705 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .splash-overlay.hidden {
+      display: none;
+    }
+
+    .splash-crest {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: radial-gradient(circle at 35% 30%, #2a56b0, #0c1730);
+      display: grid;
+      place-items: center;
+      font-size: 46px;
+      margin-bottom: 16px;
+      box-shadow: 0 0 32px rgba(226, 184, 87, 0.45);
+    }
+
+    .splash-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(22px, 4.8vw, 38px);
+      font-weight: 900;
+      color: var(--gold-light);
+      letter-spacing: 2px;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    .splash-sub {
+      color: #dfd0b4;
+      font-size: clamp(13px, 2.5vw, 15px);
+      max-width: 580px;
+      margin: 10px auto 24px;
+      line-height: 1.55;
+    }
+
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 640px;
+      margin-bottom: 20px;
+    }
+
+    .mode-card {
+      background: rgba(18, 14, 10, 0.9);
+      border: 2px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .mode-card:hover {
+      border-color: var(--gold);
+      transform: translateY(-2px);
+    }
+
+    .mode-card h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      color: var(--gold-light);
+    }
+
+    .mode-card p {
+      font-size: 12px;
+      color: var(--muted);
+      flex: 1;
+      line-height: 1.5;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 1px solid var(--gold-light);
+      color: #fff;
+      background: linear-gradient(180deg, #a4752c 0%, #5e3f16 100%);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+      transition: all 0.2s;
+    }
+
+    .play-btn.blue {
+      background: linear-gradient(180deg, #2b5bb8 0%, #15316b 100%);
+      border-color: #7caaff;
+    }
+
+    .play-btn:hover {
+      filter: brightness(1.15);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(135deg, #1d160e 0%, #100b07 100%);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--gold-dark);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      font-family: 'Cinzel', serif;
+      color: var(--gold-light);
+      font-size: 17px;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+      color: #dfcfb5;
+    }
+
+    .guide-item {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .guide-item strong {
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* End Game Banner */
+    .result-box {
+      text-align: center;
+    }
+
+    .result-box h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      color: var(--gold-light);
+      margin-bottom: 10px;
+    }
+
+    .result-box p {
+      color: #dfcfb5;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .brand-title span:not(.badge-aoe) {
+        display: none;
+      }
+      .bar-btn span {
+        display: none;
+      }
+      .command-deck {
+        height: 140px;
+        grid-template-columns: 1fr 116px;
+      }
+      .selection-info {
+        display: none;
+      }
+      .minimap-box {
+        width: 112px;
+        height: 92px;
+      }
+      .cmd-btn {
+        min-width: 84px;
+        padding: 4px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <!-- Top Bar -->
+    <header class="top-bar" id="top-bar">
+      <div class="brand-section">
+        <a class="bar-btn" href="../../index.html" title="Назад до каталогу ігор">
+          ← <span>Ігри</span>
+        </a>
+        <div class="crest-icon">👑</div>
+        <div class="brand-title">
+          <span>Age of Empires II</span>
+          <span class="badge-aoe">THE AGE OF KINGS</span>
+        </div>
+      </div>
+
+      <div class="action-group">
+        <button class="bar-btn" id="btn-mode-rts" title="Вбудована RTS-гра у браузері">
+          ⚔️ <span>Веб RTS</span>
+        </button>
+        <button class="bar-btn" id="btn-mode-wasm" title="Оригінальний 1:1 WebAssembly порт AoE2">
+          ⚡ <span>1:1 WASM</span>
+        </button>
+        <button class="bar-btn" id="btn-guide" title="Керування та гарячі клавіші">
+          📖 <span>Керування</span>
+        </button>
+        <button class="bar-btn primary-btn" id="btn-fullscreen" title="Повноекранний режим">
+          ⛶ <span>Весь екран</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Splash Screen -->
+      <section class="splash-overlay" id="splash-screen">
+        <div class="splash-crest">👑</div>
+        <h1 class="splash-title">AGE OF EMPIRES II</h1>
+        <p class="splash-sub">
+          The Age of Kings — веб-видання для ПК, планшетів та смартфонів.<br>
+          Оберіть режим запуску: миттєва вбудована RTS-битва або оригінальний WebAssembly-рушій.
+        </p>
+
+        <div class="mode-cards">
+          <div class="mode-card">
+            <h3>⚔️ Вбудована Web RTS (Офлайн)</h3>
+            <p>
+              Запускається миттєво без завантажень. Збирайте дерево, їжу, золото й камінь, будуйте казарми, стрільбище, стайню та вежі, переходьте крізь епохи й знищіть ворожу імперію ШІ! Повна підтримка миші та сенсора.
+            </p>
+            <button class="play-btn" id="start-rts-btn">⚔️ ГРАТИ У WEB RTS</button>
+          </div>
+
+          <div class="mode-card">
+            <h3>⚡ 1:1 WebAssembly (aoe2-web)</h3>
+            <p>
+              Справжній C++ WebAssembly-порт Age of Empires II у браузері (підтримує демо-набір або власні файли гри). Якщо браузер блокує запуск усередині рамки, його можна відкрити на окремій вкладці.
+            </p>
+            <button class="play-btn blue" id="start-wasm-btn">⚡ ЗАПУСТИТИ 1:1 WASM</button>
+          </div>
+        </div>
+
+        <a href="../../index.html" class="bar-btn" style="padding: 8px 16px;">
+          ← Повернутися до вибору ігор
+        </a>
+      </section>
+
+      <!-- Mode 1: Built-in Playable RTS -->
+      <section class="rts-container" id="rts-container">
+        <div class="res-bar">
+          <div class="res-group">
+            <span class="res-item" title="Дерево">🪵 <span id="res-wood">200</span></span>
+            <span class="res-item" title="Їжа">🍖 <span id="res-food">200</span></span>
+            <span class="res-item" title="Золото">🪙 <span id="res-gold">100</span></span>
+            <span class="res-item" title="Камінь">🪨 <span id="res-stone">100</span></span>
+            <span class="res-item" title="Населення">👥 <span id="res-pop">4/10</span></span>
+          </div>
+          <div class="res-group">
+            <span class="age-badge" id="age-label">I. Темна епоха</span>
+            <button class="mini-btn" id="btn-touch-mode" title="Режим тапа на сенсорі: Вибір або Наказ">👆 Режим: Авто</button>
+            <button class="mini-btn" id="btn-sound" title="Увімкнути/вимкнути звук">🔊</button>
+            <button class="mini-btn" id="btn-restart" title="Почати нову битву">🔄 Нова</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="rts-canvas"></canvas>
+          <div class="event-toast" id="event-toast">Ласкаво просимо до Age of Empires II!</div>
+        </div>
+
+        <div class="command-deck">
+          <div class="cmd-grid" id="cmd-grid"></div>
+
+          <div class="selection-info" id="selection-info">
+            <div>
+              <h4 id="sel-title">Королівство (Сині)</h4>
+              <div id="sel-stats" style="font-size:11px; color:#cbb99a; margin-top:4px;">
+                Оберіть селянина, воїна або будівлю.
+              </div>
+            </div>
+            <div class="quick-select-row">
+              <button class="mini-btn" id="q-tc">🏛️ Ратуша</button>
+              <button class="mini-btn" id="q-idle">👷 Вільний</button>
+              <button class="mini-btn" id="q-army">⚔️ Уся армія</button>
+            </div>
+          </div>
+
+          <div class="minimap-box" title="Клікніть, щоб перемістити камеру">
+            <canvas id="minimap-canvas" width="148" height="104"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode 2: 1:1 WASM Port -->
+      <section class="wasm-container" id="wasm-container">
+        <div class="wasm-notice">
+          <span>⚡ <strong>Age of Empires II WebAssembly (aoe2-web)</strong> — якщо рушій не вантажиться в рамці через обмеження браузера, відкрийте його напряму:</span>
+          <div style="display:flex; gap:6px;">
+            <a class="bar-btn primary-btn" href="https://shellbear.me/aoe2/" target="_blank" rel="noopener noreferrer">↗ Відкрити aoe2-web</a>
+            <a class="bar-btn" href="https://dos.zone/" target="_blank" rel="noopener noreferrer">↗ DOS.Zone</a>
+            <button class="bar-btn" id="btn-back-to-rts">⚔️ Перемкнути на Web RTS</button>
+          </div>
+        </div>
+        <iframe
+          id="wasm-iframe"
+          class="engine-frame"
+          src="about:blank"
+          data-src="https://shellbear.me/aoe2/"
+          allow="autoplay; fullscreen; cross-origin-isolated; gamepad; clipboard-read; clipboard-write"
+          allowfullscreen>
+        </iframe>
+      </section>
+    </main>
+  </div>
+
+  <!-- Controls Guide Modal -->
+  <div class="modal-overlay" id="modal-guide">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📖 Керування Age of Empires II Web</h3>
+        <button class="modal-close" data-close="modal-guide">&times;</button>
+      </div>
+      <div class="guide-list">
+        <div class="guide-item">
+          <strong>🖱️ На ПК (класичне керування RTS)</strong>
+          ЛКМ — вибір юніта або будівлі; затисніть ЛКМ і потягніть — виділення рамкою групи військ. ПКМ — рух, збір ресурсу (ліс, ягоди, золото, камінь) або атака ворога. Камера: <b>WASD</b>, стрілки або клік по міні-карті.
+        </div>
+        <div class="guide-item">
+          <strong>📱 На планшеті / телефоні</strong>
+          Тап по своєму юніту — вибрати. Коли юніти вибрані, тап по землі / ресурсу / ворогу віддає наказ! Проведення по порожньому місцю (або по міні-карті) пересуває камеру. Кнопка «⚔️ Уся армія» миттєво збирає всіх воїнів.
+        </div>
+        <div class="guide-item">
+          <strong>🏛️ Епохи та перемога</strong>
+          Збирайте ресурси селянами, будуйте Будинки (+5 до населення), Казарми, Стрільбище, Стайню та Вежі. Переходьте у Феодальну, Замкову та Імперську епохи в Ратуші (посилює всі ваші війська!). Знищіть ворожу Ратушу (червоних), щоб перемогти!
+        </div>
+        <div class="guide-item">
+          <strong>⚡ Про посилання archive.org/details/ao-e-0121</strong>
+          Цей запис на Internet Archive містить прес-матеріали E3 1999 (скріншоти й документи), а не виконувану гру. Для справжнього запуску AoE II у браузері ми підключили WebAssembly-порт <b>aoe2-web</b> + створили повноцінну вбудовану Web RTS!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-overlay" id="modal-result">
+    <div class="modal-box result-box">
+      <h2 id="result-title">🏆 ПЕРЕМОГА!</h2>
+      <p id="result-text">Ворожу Ратушу зруйновано! Ваше королівство запанувало на цих землях.</p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="play-btn" style="max-width:200px;" id="btn-play-again">⚔️ Зіграти ще раз</button>
+        <a class="bar-btn" href="../../index.html" style="padding:10px 18px;">← До каталогу ігор</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./rts-engine.js"></script>
+</body>
+</html>

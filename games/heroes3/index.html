@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Heroes of Might and Magic III - 1:1 Web & Mobile Edition</title>
+  
+  <meta name="description" content="Справжня оригінальна гра Heroes of Might and Magic III: Complete (1999) у веб-браузері на WebAssembly. Оптимізовано для планшетів, телефонів та ПК.">
+  <meta name="theme-color" content="#0d0a06">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- Google Fonts: Cinzel & Marcellus for authentic HoMM3 medieval style -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #dfb15b;
+      --gold-dark: #8b6528;
+      --gold-light: #fff2a8;
+      --panel-bg: #140f0a;
+      --panel-border: #4d3a24;
+      --wood-dark: #0a0805;
+      --text-gold: #f5deb3;
+      --accent-red: #8b1e1e;
+      --accent-blue: #1e3a8b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--wood-dark);
+      background-image: 
+        radial-gradient(circle at 50% 20%, rgba(223, 177, 91, 0.08), transparent 70%),
+        radial-gradient(circle at 50% 80%, rgba(139, 30, 30, 0.05), transparent 70%),
+        linear-gradient(180deg, #090705 0%, #150f0a 50%, #080604 100%);
+      color: var(--text-gold);
+      font-family: 'Marcellus', serif;
+    }
+
+    /* Outer Wrapper */
+    .app-root {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Quick-Bar */
+    .top-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      background: linear-gradient(180deg, rgba(20, 15, 10, 0.95) 0%, rgba(10, 8, 5, 0.85) 100%);
+      border-bottom: 2px solid var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.8);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .top-bar.hidden-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .crest-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      border: 1px solid var(--gold);
+      box-shadow: 0 0 8px rgba(223, 177, 91, 0.4);
+      background: #1e1307 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23dfb15b"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.12-2.73 7.94-6 8.98-3.27-1.04-6-4.86-6-8.98V6.43l6-2.25z"/></svg>') center/18px no-repeat;
+    }
+
+    .brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--gold-light);
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-wasm {
+      background: linear-gradient(135deg, #8b1e1e, #551010);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid #b83333;
+      letter-spacing: 0.5px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-btn {
+      background: linear-gradient(180deg, #2b1f13 0%, #150f09 100%);
+      color: var(--text-gold);
+      border: 1px solid var(--gold-dark);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    .bar-btn:hover, .bar-btn:active {
+      background: linear-gradient(180deg, #3d2d1c 0%, #20170e 100%);
+      border-color: var(--gold);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(223, 177, 91, 0.4);
+    }
+
+    .bar-btn.primary-btn {
+      background: linear-gradient(180deg, #8b6528 0%, #4d3a24 100%);
+      border-color: var(--gold-light);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    /* Main Game Container */
+    .game-viewport {
+      position: absolute;
+      top: 48px;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: top 0.3s ease;
+    }
+
+    .game-viewport.fullscreen-mode {
+      top: 0;
+    }
+
+    /* Iframe running genuine 1:1 WebAssembly engine */
+    .engine-frame {
+      border: none;
+      outline: none;
+      background: #000;
+      display: block;
+      flex-shrink: 0;
+      transform-origin: center center;
+    }
+
+    /* Classic 800x600 scaled mode: Castle & Battle fill 100% of frame (no window-in-window) */
+    .engine-frame.mode-classic {
+      width: 800px;
+      height: 600px;
+    }
+
+    /* Wide 16:9 mode */
+    .engine-frame.mode-wide {
+      width: 100%;
+      height: 100%;
+      transform: none !important;
+    }
+
+    /* Floating Toggle Button (visible when top-bar is hidden or for quick fullscreen) */
+    .floating-hud {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 110;
+      opacity: 0.75;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .floating-hud:hover, .floating-hud:active {
+      opacity: 1;
+    }
+
+    .hud-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(18, 13, 8, 0.85);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.7), inset 0 0 6px rgba(223,177,91,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.92);
+      border-color: #fff;
+      background: #2a1e12;
+    }
+
+    /* Modals for Controls & Info */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .parchment-modal {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(135deg, #1c150e 0%, #100b07 100%);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.9), inset 0 0 25px rgba(223, 177, 91, 0.1);
+      padding: 24px;
+      position: relative;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--gold-dark);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      color: var(--gold-light);
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--gold);
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+    }
+
+    .touch-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .touch-item {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .touch-item-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .touch-item-content h4 {
+      font-family: 'Cinzel', serif;
+      font-size: 14px;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .touch-item-content p {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #d8c6aa;
+    }
+
+    .info-footer {
+      margin-top: 18px;
+      border-top: 1px solid var(--panel-border);
+      padding-top: 14px;
+      font-size: 11px;
+      color: #9f8a70;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    /* Startup Splash / Launcher Overlay */
+    .splash-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, #1e150d 0%, #0a0704 100%);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .splash-overlay.started {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-crest {
+      width: 110px;
+      height: 110px;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 6px 20px rgba(223, 177, 91, 0.4));
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      background: #160e06 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23dfb15b"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm0 2.18l6 2.25v4.66c0 4.12-2.73 7.94-6 8.98-3.27-1.04-6-4.86-6-8.98V6.43l6-2.25z"/><path d="M11 7h2v6h-2zm0 8h2v2h-2z" fill="%23fff"/></svg>') center/64px no-repeat;
+      animation: crest-pulse 3s infinite ease-in-out;
+    }
+
+    @keyframes crest-pulse {
+      0%, 100% { box-shadow: 0 0 15px rgba(223, 177, 91, 0.3); }
+      50% { box-shadow: 0 0 35px rgba(223, 177, 91, 0.7); }
+    }
+
+    .splash-title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(22px, 5vw, 36px);
+      font-weight: 900;
+      color: var(--gold-light);
+      text-shadow: 0 4px 10px rgba(0,0,0,0.9);
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .splash-sub {
+      font-size: clamp(13px, 3vw, 16px);
+      color: var(--text-gold);
+      margin-bottom: 24px;
+      max-width: 500px;
+      line-height: 1.5;
+    }
+
+    .play-hero-btn {
+      background: linear-gradient(180deg, #a4752c 0%, #5e3f16 100%);
+      color: #fff;
+      font-family: 'Cinzel', serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      padding: 14px 34px;
+      border: 2px solid var(--gold-light);
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.8), 0 0 15px rgba(223, 177, 91, 0.4);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-hero-btn:hover, .play-hero-btn:active {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.9), 0 0 25px rgba(223, 177, 91, 0.8);
+      border-color: #fff;
+    }
+
+    .splash-features {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      max-width: 600px;
+    }
+
+    .feature-pill {
+      background: rgba(20, 15, 10, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge-wasm) {
+        display: none;
+      }
+      .bar-btn span {
+        display: none;
+      }
+      .bar-btn {
+        padding: 6px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-root">
+
+    <!-- Top Navigation Toolbar -->
+    <header class="top-bar" id="top-bar">
+      <div class="brand-section">
+        <a class="bar-btn" href="../../index.html" title="Повернутися до каталогу ігор" style="text-decoration:none;">
+          ← <span>Ігри</span>
+        </a>
+        <div class="crest-icon"></div>
+        <div class="brand-title">
+          <span>Heroes of Might & Magic III</span>
+          <span class="badge-wasm">1:1 WASM</span>
+        </div>
+      </div>
+
+      <div class="action-group">
+        <button class="bar-btn" id="btn-aspect-mode" title="Перемикач 4:3 (без вікна-у-вікні в замку/бою) / 16:9 широкий">
+          🖥️ <span>4:3 Повний</span>
+        </button>
+        <button class="bar-btn" id="btn-touch-guide" title="Гід по сенсорному керуванню на планшеті/телефоні">
+          📱 <span>Сенсор</span>
+        </button>
+        <button class="bar-btn" id="btn-save-guide" title="Інформація про збереження та хмару">
+          💾 <span>Сейви</span>
+        </button>
+        <button class="bar-btn" id="btn-direct-link" title="Відкрити гру на окремій повній вкладці">
+          ↗ <span>Окрема вкладка</span>
+        </button>
+        <button class="bar-btn primary-btn" id="btn-fullscreen" title="Перейти у повноекранний режим">
+          ⛶ <span>На весь екран</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Viewport -->
+    <main class="game-viewport" id="game-viewport">
+      <!-- 
+        Authentic 1:1 C++ WebAssembly Engine (homm3.xyz / homm3-web):
+        Runs genuine 1999 PC engine with original LOD, SND, DEF, maps & soundtracks.
+      -->
+      <iframe 
+        id="game-iframe"
+        class="engine-frame mode-classic"
+        src="about:blank"
+        data-src="https://homm3.xyz/port/game.html?play=1"
+        allow="autoplay; fullscreen; cross-origin-isolated; gamepad; clipboard-read; clipboard-write; display-capture"
+        allowfullscreen>
+      </iframe>
+    </main>
+
+    <!-- Floating HUD controls (for instant toggling in mobile/tablet view) -->
+    <div class="floating-hud">
+      <button class="hud-btn" id="hud-fullscreen" title="Повноекранний режим">⛶</button>
+      <button class="hud-btn" id="hud-toggle-bar" title="Показати/приховати панель">☰</button>
+    </div>
+
+    <!-- Splash Screen on First Load -->
+    <div class="splash-overlay" id="splash-screen">
+      <div class="splash-crest"></div>
+      <h1 class="splash-title">HEROES OF MIGHT AND MAGIC III</h1>
+      <p class="splash-sub">
+        Повноцінний 1:1 ПК-оригінал Complete Edition у браузері.<br>
+        Справжній рушій WebAssembly, оригінальна графіка 1999 року, музика та кампанії.
+      </p>
+
+      <button class="play-hero-btn" id="btn-start-game">
+        ⚔️ РОЗПОЧАТИ ГРУ
+      </button>
+
+      <a href="../../index.html" class="bar-btn" style="margin-top:14px; text-decoration:none;">
+        ← Повернутися до вибору ігор
+      </a>
+
+      <div class="splash-features">
+        <div class="feature-pill">⚡ 100% C++ WebAssembly</div>
+        <div class="feature-pill">📱 Сенсорне керування для планшетів</div>
+        <div class="feature-pill">🎵 Оригінальний саундтрек і озвучка</div>
+        <div class="feature-pill">🏰 Усі замки, істоти та кампанії</div>
+        <div class="feature-pill">💾 Автозбереження у пам'ять пристрою</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Touch Controls Modal (for Android tablet/phone players) -->
+  <div class="modal-overlay" id="modal-touch">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h3 class="modal-title">📱 Сенсорне керування на планшеті</h3>
+        <button class="modal-close" data-close="modal-touch">&times;</button>
+      </div>
+
+      <div class="touch-grid">
+        <div class="touch-item">
+          <div class="touch-item-icon">👆</div>
+          <div class="touch-item-content">
+            <h4>Одиночний тап (Ліва кнопка миші)</h4>
+            <p>Вибір героя, переміщення по карті пригод, будівництво споруд у замку, вибір загонів та атака на полі бою.</p>
+          </div>
+        </div>
+
+        <div class="touch-item">
+          <div class="touch-item-icon">⏱️</div>
+          <div class="touch-item-content">
+            <h4>Довгий тап з утриманням (Права кнопка миші)</h4>
+            <p>Затисніть палець на будь-якому монстрі, замку чи предметі, щоб відкрити його повні характеристики, опис та показники броні/шкоди.</p>
+          </div>
+        </div>
+
+        <div class="touch-item">
+          <div class="touch-item-icon">✌️</div>
+          <div class="touch-item-content">
+            <h4>Два пальці / Проведення (Pinch-to-zoom & Pan)</h4>
+            <p>Проводьте двома пальцями для швидкого переміщення карти пригод та зведення/розведення пальців для регулювання масштабу.</p>
+          </div>
+        </div>
+
+        <div class="touch-item">
+          <div class="touch-item-icon">📲</div>
+          <div class="touch-item-content">
+            <h4>Режим на весь екран (PWA)</h4>
+            <p>У меню браузера на планшеті (Chrome / Safari / Firefox) виберіть <strong>«Додати на головний екран»</strong>. Гра відкриватиметься на повний екран без рамок і рядка пошуку, як рідний додаток!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-footer">
+        Порада: Для найкомфортнішої гри на планшеті використовуйте альбомну (горизонтальну) орієнтацію екрана.
+      </div>
+    </div>
+  </div>
+
+  <!-- Saves & Cloud Modal -->
+  <div class="modal-overlay" id="modal-save">
+    <div class="parchment-modal">
+      <div class="modal-header">
+        <h3 class="modal-title">💾 Збереження гри та офлайн</h3>
+        <button class="modal-close" data-close="modal-save">&times;</button>
+      </div>
+
+      <div class="touch-grid">
+        <div class="touch-item">
+          <div class="touch-item-icon">📁</div>
+          <div class="touch-item-content">
+            <h4>Локальне сховище (IndexedDB)</h4>
+            <p>Усі ваші збереження записуються безпосередньо у внутрішнє сховище вашого браузера (IndexedDB). Закриття сторінки не видаляє збережений прогрес.</p>
+          </div>
+        </div>
+
+        <div class="touch-item">
+          <div class="touch-item-icon">⚡</div>
+          <div class="touch-item-content">
+            <h4>Гра без інтернету</h4>
+            <p>В ігровому меню натисніть <strong>«Без інтернету»</strong> та збережіть ресурси у кеш браузера — після цього Герої працюватимуть навіть у дорозі без підключення до мережі!</p>
+          </div>
+        </div>
+
+        <div class="touch-item">
+          <div class="touch-item-icon">⚔️</div>
+          <div class="touch-item-content">
+            <h4>Власні карти та моди</h4>
+            <p>Якщо ви маєте власні карти (.h3m) або файли на планшеті, ви можете скористатися кнопкою вибору папки у меню гри, щоб підвантажити їх.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-footer">
+        Зберігайтеся через оригінальне меню гри: <em>Системне меню → Зберегти гру</em> перед завершенням сесії.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const topBar = document.getElementById('top-bar');
+    const gameViewport = document.getElementById('game-viewport');
+    const gameIframe = document.getElementById('game-iframe');
+    const splashScreen = document.getElementById('splash-screen');
+    const btnStart = document.getElementById('btn-start-game');
+    const btnFullscreen = document.getElementById('btn-fullscreen');
+    const hudFullscreen = document.getElementById('hud-fullscreen');
+    const hudToggleBar = document.getElementById('hud-toggle-bar');
+    const btnTouchGuide = document.getElementById('btn-touch-guide');
+    const btnSaveGuide = document.getElementById('btn-save-guide');
+    const btnDirectLink = document.getElementById('btn-direct-link');
+    const btnAspectMode = document.getElementById('btn-aspect-mode');
+
+    const modalTouch = document.getElementById('modal-touch');
+    const modalSave = document.getElementById('modal-save');
+
+    // Classic 800x600 scaled mode prevents Castle/Battle from rendering as a small window inside the map
+    let viewMode = 'classic'; // 'classic' | 'wide'
+
+    function updateFrameScale() {
+      if (viewMode !== 'classic') {
+        gameIframe.style.transform = '';
+        return;
+      }
+      const rect = gameViewport.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const scale = Math.min(rect.width / 800, rect.height / 600);
+      gameIframe.style.transform = `scale(${scale})`;
+    }
+
+    function applyViewMode(mode) {
+      viewMode = mode;
+      gameIframe.classList.toggle('mode-classic', mode === 'classic');
+      gameIframe.classList.toggle('mode-wide', mode === 'wide');
+      btnAspectMode.innerHTML = mode === 'classic'
+        ? '🖥️ <span>4:3 Повний</span>'
+        : '📐 <span>16:9 Широкий</span>';
+      updateFrameScale();
+    }
+
+    btnAspectMode.addEventListener('click', () => {
+      applyViewMode(viewMode === 'classic' ? 'wide' : 'classic');
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => updateFrameScale()).observe(gameViewport);
+    }
+    window.addEventListener('resize', updateFrameScale);
+    document.addEventListener('fullscreenchange', () => setTimeout(updateFrameScale, 120));
+    updateFrameScale();
+
+    // Launch game engine
+    function launchGame() {
+      updateFrameScale();
+      if (gameIframe.src === 'about:blank') {
+        gameIframe.src = gameIframe.getAttribute('data-src');
+      }
+      splashScreen.classList.add('started');
+    }
+
+    btnStart.addEventListener('click', () => {
+      launchGame();
+      toggleFullscreen(true);
+    });
+
+    // Toggle Fullscreen with Browser API
+    function toggleFullscreen(requestOnly = false) {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else if (!requestOnly) {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+    }
+
+    btnFullscreen.addEventListener('click', () => toggleFullscreen());
+    hudFullscreen.addEventListener('click', () => toggleFullscreen());
+
+    // Toggle Top Navigation Bar
+    hudToggleBar.addEventListener('click', () => {
+      topBar.classList.toggle('hidden-bar');
+      gameViewport.classList.toggle('fullscreen-mode');
+    });
+
+    // Modal helpers
+    function openModal(modal) {
+      modal.classList.add('open');
+    }
+
+    function closeModal(modal) {
+      modal.classList.remove('open');
+    }
+
+    btnTouchGuide.addEventListener('click', () => openModal(modalTouch));
+    btnSaveGuide.addEventListener('click', () => openModal(modalSave));
+
+    document.querySelectorAll('.modal-close').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-close');
+        const target = document.getElementById(id);
+        if (target) closeModal(target);
+      });
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal(modal);
+      });
+    });
+
+    // Direct standalone link
+    btnDirectLink.addEventListener('click', () => {
+      window.open('https://homm3.xyz/port/game.html?play=1', '_blank', 'noopener,noreferrer');
+    });
+
+    // Auto-hide top bar on mobile landscape when game starts
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > window.innerHeight && splashScreen.classList.contains('started')) {
+        // Landscape orientation on mobile/tablet: auto-collapse top bar for full immersion
+        topBar.classList.add('hidden-bar');
+        gameViewport.classList.add('fullscreen-mode');
+      }
+    });
+  </script>
+</body>
+</html>
