@@ -6,7 +6,7 @@
 
 ---
 
-## 🎮 Ігри в каталозі (8 розділів)
+## 🎮 Ігри в каталозі (9 розділів)
 
 1. **🏰 Heroes of Might and Magic III** (`games/heroes3/`) — 1:1 WebAssembly-порт Complete Edition (1999) із режимом **4:3 Повний** (без «вікна у вікні» в замку й битві) та перемикачем на 16:9.
 2. **👑 Age of Empires II: The Age of Kings** (`games/aoe2/`) — запуск 1:1 WebAssembly-рушія (`aoe2-web`) + вбудована офлайн HTML5 Canvas RTS-битва.
@@ -16,6 +16,7 @@
 6. **⚙️ Quake II** (`games/quake2/`) — нативний WebGL 2 порт Qwasm2 + онлайн-мультиплеєр DOS.Zone.
 7. **☢️ Duke Nukem 3D** (`games/duke3d/`) — EDuke32 WebAssembly + DOS.Zone із сенсорним керуванням.
 8. **λ Half-Life (Xash3D)** (`games/halflife2/`) — WebXash (Uplink / Day One / власна папка `valve`) + DOS.Zone Deathmatch.
+9. **🇺🇦 Козаки: Європейські війни** (`games/cossacks/`) — класика через DOS.Zone + вбудована офлайн козацька Web RTS (6 ресурсів, Млин, Шахта, Сердюки, Реєстрова кіннота та Гармати).
 
 ---
 

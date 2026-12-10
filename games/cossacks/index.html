@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Козаки: Європейські війни — Web & Mobile Edition</title>
+  <meta name="description" content="Козаки: Європейські війни у браузері — запуск класики через DOS.Zone та вбудована козацька RTS (Січ, Сердюки, Реєстрові козаки, Гармати, 6 ресурсів).">
+  <meta name="theme-color" content="#0d111a">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --gold: #f0c44d;
+      --gold-dark: #946d1e;
+      --ua-blue: #1e56b8;
+      --crimson: #a82020;
+      --bg: #0b0e14;
+      --panel: #16130d;
+      --border: #594420;
+      --text: #f5e6c8;
+      --muted: #b8a68a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .top-bar {
+      height: 48px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(22, 20, 14, 0.98) 0%, rgba(11, 13, 18, 0.96) 100%);
+      border-bottom: 2px solid var(--gold);
+      box-shadow: 0 4px 18px rgba(240, 196, 77, 0.25);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-title {
+      font-family: 'Cinzel', serif; font-size: 14px; font-weight: 900; color: var(--gold);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .badge {
+      font-size: 10px; background: linear-gradient(135deg, #1e56b8, #0f2c66);
+      border: 1px solid #6ba0ff; color: #fff; padding: 2px 7px; border-radius: 3px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      background: rgba(26, 21, 14, 0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 10px; font-family: 'Cinzel', serif;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s; white-space: nowrap;
+    }
+    .btn:hover, .btn.active {
+      border-color: var(--gold); color: #fff;
+      background: linear-gradient(135deg, #594114, #291c07);
+      box-shadow: 0 0 12px rgba(240, 196, 77, 0.35);
+    }
+    .btn.primary { background: linear-gradient(135deg, #1e56b8, #0f2f6b); border-color: #82b4ff; color: #fff; }
+
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; background: #000; }
+
+    /* Splash */
+    .splash {
+      position: absolute; inset: 0; z-index: 50;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(30, 86, 184, 0.28), transparent 52%),
+        radial-gradient(circle at 50% 82%, rgba(240, 196, 77, 0.2), transparent 55%),
+        linear-gradient(180deg, #0c1220 0%, #19150d 55%, #090805 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; overflow-y: auto;
+    }
+    .splash.hidden { display: none; }
+
+    .crest {
+      width: 94px; height: 94px; border-radius: 50%; border: 3px solid var(--gold);
+      background: linear-gradient(180deg, #1e56b8 0%, #1e56b8 50%, #f0c44d 50%, #c9971c 100%);
+      display: grid; place-items: center; font-size: 46px;
+      box-shadow: 0 0 30px rgba(240, 196, 77, 0.5); margin-bottom: 16px;
+    }
+
+    .splash h1 {
+      font-family: 'Cinzel', serif; font-size: clamp(24px, 5.5vw, 44px); font-weight: 900;
+      letter-spacing: 2px; color: var(--gold); text-shadow: 0 4px 14px rgba(0,0,0,0.95);
+      margin-bottom: 10px;
+    }
+    .splash p { color: #e4d6bd; max-width: 600px; font-size: 14px; line-height: 1.55; margin-bottom: 24px; }
+
+    .mode-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 16px; width: 100%; max-width: 680px; margin-bottom: 20px;
+    }
+    .mode-card {
+      background: rgba(20, 17, 12, 0.92); border: 2px solid var(--border); border-radius: 10px;
+      padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mode-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .mode-card h3 { font-family: 'Cinzel', serif; font-size: 16px; color: var(--gold); }
+    .mode-card p { font-size: 12px; margin: 0; color: var(--muted); flex: 1; }
+
+    .play-btn {
+      width: 100%; padding: 12px 16px; border-radius: 6px; border: 1px solid #ffe999;
+      background: linear-gradient(180deg, #b8841c 0%, #63440a 100%);
+      color: #fff; font-family: 'Cinzel', serif; font-size: 13px; font-weight: 800;
+      letter-spacing: 1px; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.7);
+    }
+    .play-btn.blue { background: linear-gradient(180deg, #2563eb 0%, #14337a 100%); border-color: #93c5fd; }
+    .play-btn:hover { filter: brightness(1.15); }
+
+    /* RTS Mode */
+    .rts-view { position: absolute; inset: 0; display: none; flex-direction: column; }
+    .rts-view.active { display: flex; }
+
+    .res-bar {
+      height: 36px; flex-shrink: 0;
+      background: linear-gradient(180deg, #241d12 0%, #141009 100%);
+      border-bottom: 1px solid var(--gold-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; gap: 10px; font-size: 12px; overflow-x: auto;
+    }
+    .res-group { display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+    .res-item { font-weight: 700; color: #ffe8a3; }
+
+    .century-badge {
+      font-family: 'Cinzel', serif; font-size: 11px; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, #1e56b8, #10306b);
+      border: 1px solid var(--gold); border-radius: 4px; padding: 2px 9px;
+    }
+
+    .canvas-wrap { position: relative; flex: 1; overflow: hidden; background: #263b1e; touch-action: none; }
+    #cossacks-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    .toast {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(14, 12, 8, 0.92); border: 1px solid var(--gold); color: var(--gold);
+      padding: 6px 16px; border-radius: 18px; font-family: 'Cinzel', serif; font-size: 12px;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 20; max-width: 90%; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+
+    .deck {
+      height: 124px; flex-shrink: 0;
+      background: linear-gradient(180deg, #211a10 0%, #100c07 100%);
+      border-top: 2px solid var(--gold-dark);
+      display: grid; grid-template-columns: 1fr auto 154px; gap: 10px; padding: 8px 10px; align-items: center;
+    }
+
+    .cmd-grid { display: flex; flex-wrap: wrap; gap: 6px; align-content: center; overflow-y: auto; max-height: 106px; }
+    .cmd-btn {
+      background: linear-gradient(180deg, #332717 0%, #1a130b 100%);
+      border: 1px solid var(--gold-dark); border-radius: 5px; color: var(--text);
+      padding: 5px 9px; font-family: 'Marcellus', serif; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: flex-start; min-width: 104px;
+    }
+    .cmd-btn:hover:not(:disabled) { border-color: var(--gold); background: #4a371d; color: #fff; }
+    .cmd-btn.placing { border-color: #6df08a; box-shadow: 0 0 10px rgba(109, 240, 138, 0.5); }
+    .cmd-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .cmd-btn strong { font-family: 'Cinzel', serif; font-size: 11px; color: var(--gold); }
+    .cmd-btn small { font-size: 10px; color: #cbb99a; }
+
+    .sel-box {
+      min-width: 180px; max-width: 230px; height: 106px;
+      background: rgba(8, 6, 4, 0.75); border: 1px solid var(--border); border-radius: 6px;
+      padding: 7px 10px; font-size: 11px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .sel-box h4 { font-family: 'Cinzel', serif; font-size: 12px; color: var(--gold); border-bottom: 1px solid rgba(240,196,77,0.25); padding-bottom: 3px; }
+    .mini-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .mini-btn {
+      background: #241b10; border: 1px solid var(--gold-dark); color: var(--text);
+      font-size: 10px; padding: 3px 6px; border-radius: 4px; cursor: pointer;
+    }
+    .mini-btn:hover, .mini-btn.active { border-color: var(--gold); background: #3d2d18; color: #fff; }
+
+    .minimap-box { width: 148px; height: 104px; border: 2px solid var(--gold-dark); border-radius: 5px; overflow: hidden; background: #142110; cursor: pointer; }
+    #cossacks-mini { width: 100%; height: 100%; display: block; }
+
+    /* DOS.Zone View */
+    .dos-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #000; }
+    .dos-view.active { display: flex; }
+    .dos-bar {
+      background: linear-gradient(90deg, #12244a, #241b0c); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; font-size: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .dos-frame { flex: 1; width: 100%; border: none; background: #000; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 500px; background: linear-gradient(145deg, #1d160e, #0e0a06);
+      border: 2px solid var(--gold); border-radius: 8px; padding: 22px; text-align: center;
+    }
+    .modal-box h2 { font-family: 'Cinzel', serif; font-size: 26px; color: var(--gold); margin-bottom: 10px; }
+    .modal-box p { color: #e2d3ba; margin-bottom: 18px; font-size: 14px; }
+
+    @media (max-width: 760px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+      .deck { height: 140px; grid-template-columns: 1fr 116px; }
+      .sel-box { display: none; }
+      .minimap-box { width: 112px; height: 92px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>🇺🇦 КОЗАКИ: ЄВРОПЕЙСЬКІ ВІЙНИ</span>
+          <span class="badge">RTS + DOS.ZONE</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-mode-rts">⚔️ <span>Козацька Web RTS</span></button>
+        <button class="btn" id="btn-mode-dos">⚡ <span>DOS.Zone (Оригінал)</span></button>
+        <button class="btn primary" id="btn-fullscreen">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="splash" id="splash">
+        <div class="crest">⚔️</div>
+        <h1>КОЗАКИ: ЄВРОПЕЙСЬКІ ВІЙНИ</h1>
+        <p>
+          Легендарна українська стратегія в реальному часі від GSC Game World!<br>
+          Обирайте <b>вбудовану козацьку Web RTS</b> (6 ресурсів, Млин, Шахта, Сердюки, Реєстрові козаки, Гармати, офлайн) або класичну версію на <b>DOS.Zone</b>.
+        </p>
+
+        <div class="mode-cards">
+          <div class="mode-card">
+            <h3>🇺🇦 Козаки: Січ (Web RTS, Офлайн)</h3>
+            <p>
+              Миттєвий запуск 60 FPS: усі 6 класичних ресурсів (дерево, їжа, камінь, золото, залізо, вугілля), Млин, Шахта, Січова Казарма, Сердюки з мушкетними залпами, Реєстрова кіннота та Гармати з вибуховими ядрами!
+            </p>
+            <button class="play-btn" id="start-rts">⚔️ ГРАТИ ЗА СІЧ (WEB RTS)</button>
+          </div>
+
+          <div class="mode-card">
+            <h3>⚡ Оригінальні «Козаки» (DOS.Zone)</h3>
+            <p>
+              Запуск оригінальної класичної версії <b>Cossacks</b> у браузері через <code>dos.zone/cossacks/</code> (із можливістю відкрити на окремій вкладці).
+            </p>
+            <button class="play-btn blue" id="start-dos">⚡ ЗАПУСТИТИ DOS.ZONE</button>
+          </div>
+        </div>
+
+        <a href="../../index.html" class="btn" style="padding:8px 16px;">← Повернутися до каталогу ігор</a>
+      </section>
+
+      <!-- Mode 1: Built-in Cossacks Web RTS -->
+      <section class="rts-view" id="rts-view">
+        <div class="res-bar">
+          <div class="res-group">
+            <span class="res-item" title="Дерево">🪵 <span id="r-wood">300</span></span>
+            <span class="res-item" title="Їжа">🌾 <span id="r-food">300</span></span>
+            <span class="res-item" title="Камінь">🪨 <span id="r-stone">200</span></span>
+            <span class="res-item" title="Золото">🪙 <span id="r-gold">150</span></span>
+            <span class="res-item" title="Залізо">⛓️ <span id="r-iron">150</span></span>
+            <span class="res-item" title="Вугілля (для залпів!)">⚫ <span id="r-coal">150</span></span>
+            <span class="res-item" title="Козаки / ліміт">👥 <span id="r-pop">6/16</span></span>
+          </div>
+          <div class="res-group">
+            <span class="century-badge" id="century-lbl">XVII століття</span>
+            <button class="mini-btn" id="btn-touch-mode">👆 Режим: Авто</button>
+            <button class="mini-btn" id="btn-sound">🔊</button>
+            <button class="mini-btn" id="btn-restart">🔄 Нова</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="c-wrap">
+          <canvas id="cossacks-canvas"></canvas>
+          <div class="toast" id="c-toast">Слава Січі! Збудуйте Млин, Шахту, Казарму та розгроміть ворожий табір!</div>
+        </div>
+
+        <div class="deck">
+          <div class="cmd-grid" id="cmd-grid"></div>
+          <div class="sel-box">
+            <div>
+              <h4 id="sel-title">Запорозька Січ</h4>
+              <div id="sel-desc" style="color:#cbb99a; margin-top:4px;">Оберіть козаків або будівлю.</div>
+            </div>
+            <div class="mini-row">
+              <button class="mini-btn" id="q-sich">🏰 Січ</button>
+              <button class="mini-btn" id="q-idle">👷 Селянин</button>
+              <button class="mini-btn" id="q-army">⚔️ Усе військо</button>
+            </div>
+          </div>
+          <div class="minimap-box" title="Клікніть по міні-карті для переміщення камери">
+            <canvas id="cossacks-mini" width="148" height="104"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode 2: DOS.Zone -->
+      <section class="dos-view" id="dos-view">
+        <div class="dos-bar">
+          <span>⚡ <strong>Козаки (DOS.Zone)</strong> — якщо рамка обмежена браузером, відкрийте гру напряму:</span>
+          <div style="display:flex; gap:6px;">
+            <a class="btn primary" href="https://dos.zone/cossacks/" target="_blank" rel="noopener noreferrer">↗ Відкрити dos.zone/cossacks</a>
+            <button class="btn" id="btn-back-rts">🇺🇦 Перемкнути на Web RTS</button>
+          </div>
+        </div>
+        <iframe id="dos-frame" class="dos-frame" src="about:blank" data-src="https://dos.zone/cossacks/" allow="autoplay; fullscreen; gamepad; cross-origin-isolated" allowfullscreen></iframe>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modal-end">
+    <div class="modal-box">
+      <h2 id="end-title">🏆 ПЕРЕМОГА ЗАПОРОЗЬКОЇ СІЧІ!</h2>
+      <p id="end-text">Ворожий штаб зруйновано!</p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="play-btn" style="max-width:200px;" id="btn-again">⚔️ Нова битва</button>
+        <a class="btn" href="../../index.html" style="padding:10px 18px;">← До каталогу ігор</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="./cossacks-rts.js"></script>
+</body>
+</html>

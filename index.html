@@ -316,6 +316,13 @@
         linear-gradient(135deg, #171009 0%, #331d0c 52%, #0b0d10 100%);
     }
 
+    .card-artwork.theme-cossacks {
+      background:
+        radial-gradient(circle at 80% 22%, rgba(240, 196, 77, 0.48), transparent 52%),
+        radial-gradient(circle at 20% 82%, rgba(30, 86, 184, 0.55), transparent 55%),
+        linear-gradient(135deg, #0d1830 0%, #2b230f 52%, #0c0d10 100%);
+    }
+
     .card-artwork.theme-soon {
       background:
         radial-gradient(circle at 50% 35%, rgba(223, 177, 91, 0.14), transparent 55%),
@@ -659,6 +666,23 @@
           'Культовий Half-Life у браузері через WebXash (Uplink, Day One + підтримка власної папки valve/CS 1.6) та миттєвий онлайн-мультиплеєр Half-Life Deathmatch (Crossfire)!',
         tags: ['Half-Life', 'WebXash WASM', 'Deathmatch', 'ПК + Сенсор'],
         url: './games/halflife2/index.html',
+        playable: true
+      },
+      {
+        id: 'cossacks',
+        title: 'Козаки: Європейські війни',
+        subtitle: 'GSC Game World • Українська RTS + DOS.Zone',
+        category: 'rts',
+        theme: 'theme-cossacks',
+        emblem: '🇺🇦',
+        badges: [
+          { text: 'WEB RTS', cls: 'blue' },
+          { text: 'DOS.ZONE', cls: 'green' }
+        ],
+        description:
+          'Легендарна українська стратегія у браузері: запуск класичних «Козаків» через DOS.Zone + вбудована офлайн-битва за Запорозьку Січ (6 ресурсів, Млин, Шахта, Сердюки, Реєстрова кіннота й Гармати)!',
+        tags: ['Козаки', '6 ресурсів', 'Гармати + Залпи', 'ПК + Планшет'],
+        url: './games/cossacks/index.html',
         playable: true
       },
       {
