@@ -323,6 +323,13 @@
         linear-gradient(135deg, #0d1830 0%, #2b230f 52%, #0c0d10 100%);
     }
 
+    .card-artwork.theme-dosbox {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(46, 229, 121, 0.45), transparent 52%),
+        radial-gradient(circle at 20% 82%, rgba(245, 185, 66, 0.35), transparent 55%),
+        linear-gradient(135deg, #07140b 0%, #102618 52%, #070b08 100%);
+    }
+
     .card-artwork.theme-soon {
       background:
         radial-gradient(circle at 50% 35%, rgba(223, 177, 91, 0.14), transparent 55%),
@@ -683,6 +690,23 @@
           'Легендарна українська стратегія у браузері: запуск класичних «Козаків» через DOS.Zone + вбудована офлайн-битва за Запорозьку Січ (6 ресурсів, Млин, Шахта, Сердюки, Реєстрова кіннота й Гармати)!',
         tags: ['Козаки', '6 ресурсів', 'Гармати + Залпи', 'ПК + Планшет'],
         url: './games/cossacks/index.html',
+        playable: true
+      },
+      {
+        id: 'my-doszone',
+        title: 'My DOS.Zone (js-dos v8)',
+        subtitle: 'Власний MS-DOS / Win95 WebAssembly Портал',
+        category: 'console',
+        theme: 'theme-dosbox',
+        emblem: '🖥️',
+        badges: [
+          { text: 'JS-DOS v8', cls: 'green' },
+          { text: 'БЕЗ IFRAME', cls: 'blue' }
+        ],
+        description:
+          'Ваш власний вбудований аналог dos.zone без жодних блокувань! Миттєвий запуск тестової класики (Digger) та перетягування будь-якого власного .jsdos файлу зі звуком, сейвами та сенсорним геймпадом.',
+        tags: ['MS-DOS / Win95', 'Свій .jsdos', 'Сенсор + Сейви', '100% Без iframe'],
+        url: './games/dosbox/index.html',
         playable: true
       },
       {

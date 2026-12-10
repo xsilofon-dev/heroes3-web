@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>My DOS.Zone — Власний js-dos v8 Портал</title>
+  <meta name="description" content="Власний браузерний портал MS-DOS та Windows 95 ігор на базі відкритого рушія js-dos v8 WebAssembly. Без iframe, зі звуком, сейвами та сенсорним геймпадом.">
+  <meta name="theme-color" content="#071009">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Marcellus&display=swap" rel="stylesheet">
+
+  <!-- Офіційний open-source рушій js-dos v8 (той самий, що живить dos.zone!) -->
+  <link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css">
+  <script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+
+  <style>
+    :root {
+      --crt: #2ee579;
+      --crt-dim: #147a3f;
+      --amber: #f5b942;
+      --bg: #070d09;
+      --panel: #0e1812;
+      --border: #1e4a30;
+      --text: #e3f7ea;
+      --muted: #8fb89d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text); font-family: 'Marcellus', Georgia, serif;
+    }
+
+    .app-root { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .top-bar {
+      height: 48px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(14, 28, 19, 0.98) 0%, rgba(7, 13, 9, 0.96) 100%);
+      border-bottom: 2px solid var(--crt);
+      box-shadow: 0 4px 20px rgba(46, 229, 121, 0.22);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-title {
+      font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 900;
+      color: var(--crt); text-shadow: 0 0 12px rgba(46, 229, 121, 0.55);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .badge {
+      font-size: 10px; background: linear-gradient(135deg, #16a34a, #0e4f26);
+      border: 1px solid #4ade80; color: #fff; padding: 2px 7px; border-radius: 3px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      background: rgba(15, 29, 20, 0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.18s; white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--crt); color: #fff;
+      background: linear-gradient(135deg, #174f2c, #0a2414);
+      box-shadow: 0 0 12px rgba(46, 229, 121, 0.35);
+    }
+    .btn.primary { background: linear-gradient(135deg, #16a34a, #0d592a); border-color: #86efac; color: #fff; }
+
+    .stage {
+      position: relative; flex: 1; width: 100%; overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 25% 15%, rgba(46, 229, 121, 0.14), transparent 50%),
+        radial-gradient(ellipse at 80% 85%, rgba(245, 185, 66, 0.10), transparent 50%),
+        linear-gradient(180deg, #070d09 0%, #0b140e 100%);
+    }
+
+    .launcher {
+      max-width: 900px; margin: 0 auto; padding: 26px 18px 44px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .launcher.hidden { display: none; }
+
+    .hero { text-align: center; }
+    .hero h1 {
+      font-family: 'Orbitron', sans-serif; font-size: clamp(24px, 5vw, 40px); font-weight: 900;
+      letter-spacing: 2px; color: var(--crt); text-shadow: 0 0 22px rgba(46, 229, 121, 0.55);
+      margin-bottom: 8px;
+    }
+    .hero p { color: var(--muted); font-size: 14px; max-width: 640px; margin: 0 auto; line-height: 1.55; }
+
+    .sec-title {
+      font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1px;
+      color: var(--amber); text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    /* Dropzone for custom .jsdos */
+    .drop-area {
+      border: 2px dashed var(--crt); border-radius: 12px;
+      background: rgba(14, 28, 19, 0.72); padding: 26px 20px; text-align: center;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .drop-area:hover, .drop-area.dragover {
+      background: rgba(46, 229, 121, 0.14);
+      box-shadow: 0 0 26px rgba(46, 229, 121, 0.25);
+    }
+    .drop-icon { font-size: 38px; margin-bottom: 8px; }
+    .drop-title { font-family: 'Orbitron', sans-serif; font-size: 15px; color: #fff; margin-bottom: 6px; }
+    .drop-sub { font-size: 13px; color: var(--muted); }
+
+    /* Ready Games Grid */
+    .bundle-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px;
+    }
+
+    .bundle-card {
+      background: linear-gradient(155deg, #112117 0%, #09120c 100%);
+      border: 2px solid var(--border); border-radius: 10px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px; transition: all 0.2s;
+    }
+    .bundle-card:hover { border-color: var(--crt); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.6); }
+    .bundle-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .bundle-card h3 { font-family: 'Orbitron', sans-serif; font-size: 14px; color: var(--crt); }
+    .bundle-card p { font-size: 12px; color: var(--muted); flex: 1; line-height: 1.45; }
+
+    .run-btn {
+      width: 100%; padding: 10px 14px; border-radius: 6px; border: 1px solid #86efac;
+      background: linear-gradient(180deg, #16a34a 0%, #0d592a 100%);
+      color: #fff; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.8px; cursor: pointer;
+    }
+    .run-btn:hover { filter: brightness(1.15); }
+
+    /* Active DOS Player (Native js-dos v8 container, NO iframe!) */
+    .dos-stage {
+      position: absolute; inset: 0; display: none; flex-direction: column; background: #000;
+    }
+    .dos-stage.active { display: flex; }
+
+    #dos-mount {
+      width: 100%;
+      height: 100%;
+    }
+
+    .status-banner {
+      background: rgba(12, 26, 17, 0.92); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 14px; font-size: 12px; color: #c7e8d2; line-height: 1.55;
+    }
+    .status-banner code {
+      background: rgba(0,0,0,0.45); padding: 2px 6px; border-radius: 4px; color: var(--amber);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: linear-gradient(145deg, #102016, #08100b);
+      border: 2px solid var(--crt); border-radius: 10px; padding: 20px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .modal-header h3 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--crt); }
+    .modal-close { background: none; border: none; color: var(--crt); font-size: 24px; cursor: pointer; }
+    .help-item {
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px; color: #d5f0de; line-height: 1.55;
+    }
+    .help-item strong { font-family: 'Orbitron', sans-serif; color: var(--amber); font-size: 12px; display: block; margin-bottom: 4px; }
+    .help-item code { background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px; color: #86efac; }
+
+    @media (max-width: 640px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>🖥️ MY DOS.ZONE</span>
+          <span class="badge">JS-DOS v8 WASM</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-change" style="display:none;" title="Повернутися до вибору .jsdos">🔄 <span>Інша гра</span></button>
+        <button class="btn" id="btn-help" title="Як запакувати будь-яку свою DOS-гру в .jsdos">📖 <span>Як додати гру</span></button>
+        <button class="btn primary" id="btn-fullscreen" title="На весь екран">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Launcher -->
+      <section class="launcher" id="launcher">
+        <div class="hero">
+          <h1>MY DOS.ZONE (JS-DOS v8)</h1>
+          <p>
+            Ваш власний незалежний емулятор MS-DOS / Win95 прямо на цьому сайті — <b>без жодних сторонніх `iframe` і блокувань!</b><br>
+            Запускайте вбудовані ігри в 1 клік або перетягніть будь-який власний <code>.jsdos</code> файл зі свого ПК чи планшета.
+          </p>
+        </div>
+
+        <div>
+          <div class="sec-title">1. Запустити свій файл .jsdos локально (без завантаження на сервер)</div>
+          <div class="drop-area" id="drop-area">
+            <div class="drop-icon">💾</div>
+            <div class="drop-title">Натисніть або перетягніть файл .jsdos сюди</div>
+            <div class="drop-sub">Підтримує будь-які MS-DOS та Windows 95 пакети <code>.jsdos</code> — працює 100% у пам'яті браузера!</div>
+            <input type="file" id="jsdos-input" accept=".jsdos,.zip" hidden>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-title">2. Готові ігри для миттєвого запуску (1 клік)</div>
+          <div class="bundle-grid" id="bundle-grid"></div>
+        </div>
+
+        <div class="status-banner">
+          💡 <strong>Як додати будь-яку свою DOS-гру?</strong> На вашому ПК у папці <code>WebGame/tools/</code> лежить скрипт <code>pack_jsdos.py</code>. Запустіть <code>python3 tools/pack_jsdos.py /шлях/до/папки_гри</code> — він за 2 секунди створить готовий файл <code>гра.jsdos</code>, який можна одразу перетягнути у вікно вище (або додати в каталог на GitHub Pages)!
+        </div>
+      </section>
+
+      <!-- Native js-dos v8 Mount Point -->
+      <section class="dos-stage" id="dos-stage">
+        <div id="dos-mount"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-overlay" id="modal-help">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📖 Як створювати власні .jsdos ігри</h3>
+        <button class="modal-close" data-close="modal-help">&times;</button>
+      </div>
+      <div class="help-item">
+        <strong>1. Що таке файл .jsdos?</strong>
+        Це звичайний ZIP-архів із файлами DOS-гри та конфігурацією <code>.jsdos/dosbox.conf</code> усередині, який рушій <b>js-dos v8</b> запускає прямо в браузері через WebAssembly.
+      </div>
+      <div class="help-item">
+        <strong>2. Автоматичне пакування на вашому ПК (2 секунди)</strong>
+        Виконайте в терміналі:<br>
+        <code>python3 /home/lelik/Antygravity/WebGame/tools/pack_jsdos.py /шлях/до/гри</code><br>
+        Скрипт сам знайде головний <code>.exe</code> / <code>.com</code> / <code>.bat</code>, створить правильний <code>dosbox.conf</code> і збере готовий файл <code>.jsdos</code>!
+      </div>
+      <div class="help-item">
+        <strong>3. Запуск та збереження</strong>
+        Перетягніть готовий <code>.jsdos</code> у поле вище — гра миттєво запуститься з повним звуком SoundBlaster, клавіатурою/мишею, сенсорними кнопками для планшета та збереженням прогресу в браузері (кнопка збереження у бічній панелі js-dos).
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Каталог готових .jsdos пакетів — легко додавати нові в один рядок!
+    const READY_BUNDLES = [
+      {
+        id: 'digger',
+        title: '💎 Digger (1983)',
+        badge: 'Офіційний тест js-dos v8',
+        desc: 'Культова класика MS-DOS — ідеально для миттєвої перевірки роботи вашого власного рушія js-dos v8, звуку та керування.',
+        url: 'https://v8.js-dos.com/bundles/digger.jsdos'
+      }
+    ];
+
+    const launcher = document.getElementById('launcher');
+    const dosStage = document.getElementById('dos-stage');
+    const dosMount = document.getElementById('dos-mount');
+    const btnChange = document.getElementById('btn-change');
+    const dropArea = document.getElementById('drop-area');
+    const jsdosInput = document.getElementById('jsdos-input');
+    const bundleGrid = document.getElementById('bundle-grid');
+    const modalHelp = document.getElementById('modal-help');
+
+    function startBundle(bundleUrl) {
+      if (typeof window.Dos !== 'function') {
+        alert('Не вдалося завантажити бібліотеку js-dos v8 (v8.js-dos.com). Перевірте інтернет або вимкніть блокувальник скриптів.');
+        return;
+      }
+      launcher.classList.add('hidden');
+      dosStage.classList.add('active');
+      btnChange.style.display = 'inline-flex';
+
+      window.Dos(dosMount, {
+        url: bundleUrl,
+        autoStart: true,
+        theme: 'dark',
+        kiosk: false,
+      });
+    }
+
+    // Render ready bundles
+    bundleGrid.innerHTML = READY_BUNDLES.map(b => `
+      <div class="bundle-card">
+        <div class="bundle-head">
+          <h3>${b.title}</h3>
+          <span class="badge">${b.badge}</span>
+        </div>
+        <p>${b.desc}</p>
+        <button class="run-btn" data-url="${b.url}">▶ ЗАПУСТИТИ В JS-DOS v8</button>
+      </div>
+    `).join('');
+
+    bundleGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.run-btn');
+      if (btn) startBundle(btn.dataset.url);
+    });
+
+    // Local .jsdos file picker + Drag & Drop
+    function handleLocalFile(file) {
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      startBundle(blobUrl);
+    }
+
+    dropArea.addEventListener('click', () => jsdosInput.click());
+    jsdosInput.addEventListener('change', (e) => handleLocalFile(e.target.files[0]));
+    dropArea.addEventListener('dragover', (e) => { e.preventDefault(); dropArea.classList.add('dragover'); });
+    dropArea.addEventListener('dragleave', () => dropArea.classList.remove('dragover'));
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleLocalFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    btnChange.addEventListener('click', () => location.reload());
+    document.getElementById('btn-help').addEventListener('click', () => modalHelp.classList.add('open'));
+    document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', () => modalHelp.classList.remove('open')));
+    modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) modalHelp.classList.remove('open'); });
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+  </script>
+</body>
+</html>
