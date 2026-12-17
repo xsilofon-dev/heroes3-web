@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Fallout 2 — 1:1 WebAssembly (F2CE) & Pip-Boy V.A.T.S. Edition</title>
+  <meta name="description" content="Fallout 2 у браузері: нативний C++ WebAssembly-порт Fallout 2 Community Edition (F2CE) + вбудована покрокова RPG «Пустка: V.A.T.S.» із сейвом по коду!">
+  <meta name="theme-color" content="#070d08">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --pip: #39ff6a;
+      --pip-dim: #1c8f3b;
+      --pip-dark: #0c2614;
+      --amber: #ffb000;
+      --amber-soft: #ffe28a;
+      --danger: #ff4d4d;
+      --bg: #050a06;
+      --panel: #0b140d;
+      --border: #1e572d;
+      --text: #c8ffd6;
+      --muted: #6ea87d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
+
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Share Tech Mono', ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    .app-root { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    .top-bar {
+      height: 48px; flex-shrink: 0;
+      background: linear-gradient(180deg, rgba(12, 24, 15, 0.98), rgba(6, 12, 8, 0.96));
+      border-bottom: 2px solid var(--pip-dim);
+      box-shadow: 0 4px 18px rgba(57, 255, 106, 0.18);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; gap: 8px; z-index: 60;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-title {
+      font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 900; color: var(--pip);
+      text-shadow: 0 0 10px rgba(57, 255, 106, 0.4);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .badge {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 10px; background: rgba(255, 176, 0, 0.16);
+      border: 1px solid var(--amber); color: var(--amber-soft); padding: 2px 7px; border-radius: 3px;
+    }
+
+    .actions { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .actions::-webkit-scrollbar { display: none; }
+
+    .btn {
+      background: rgba(12, 28, 17, 0.92); color: var(--text); border: 1px solid var(--border);
+      border-radius: 4px; padding: 6px 10px; font-family: inherit;
+      font-size: 11px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px; transition: all 0.16s; white-space: nowrap;
+    }
+    .btn:hover, .btn.active {
+      border-color: var(--pip); color: #fff;
+      background: rgba(57, 255, 106, 0.2);
+      box-shadow: 0 0 12px rgba(57, 255, 106, 0.3);
+    }
+    .btn.amber { border-color: var(--amber); color: var(--amber-soft); background: rgba(255, 176, 0, 0.14); }
+    .btn.amber:hover { background: rgba(255, 176, 0, 0.28); color: #fff; }
+    .btn.danger { border-color: var(--danger); color: #ffb3b3; }
+
+    .stage { position: relative; flex: 1; width: 100%; overflow: hidden; background: #030704; }
+
+    /* Splash */
+    .splash {
+      position: absolute; inset: 0; z-index: 50;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(57, 255, 106, 0.18), transparent 52%),
+        radial-gradient(circle at 50% 84%, rgba(255, 176, 0, 0.16), transparent 55%),
+        linear-gradient(180deg, #071009 0%, #0b160d 55%, #040705 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; overflow-y: auto;
+    }
+    .splash.hidden { display: none; }
+
+    .crest {
+      width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--amber);
+      background: radial-gradient(circle at 35% 30%, #1a3b22, #071209);
+      display: grid; place-items: center; font-size: 46px;
+      box-shadow: 0 0 32px rgba(57, 255, 106, 0.38), inset 0 0 16px rgba(255, 176, 0, 0.25);
+      margin-bottom: 14px;
+    }
+    .splash h1 {
+      font-family: 'Orbitron', sans-serif; font-size: clamp(24px, 5.5vw, 44px); font-weight: 900;
+      letter-spacing: 3px; color: var(--amber-soft); text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95);
+      margin-bottom: 8px;
+    }
+    .splash p { color: #b5e3c0; max-width: 640px; font-size: 13px; line-height: 1.55; margin-bottom: 22px; }
+
+    .mode-cards {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 16px; width: 100%; max-width: 720px; margin-bottom: 18px;
+    }
+    .mode-card {
+      background: rgba(10, 20, 12, 0.94); border: 2px solid var(--border); border-radius: 10px;
+      padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mode-card:hover { border-color: var(--pip); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(57, 255, 106, 0.16); }
+    .mode-card h3 { font-family: 'Orbitron', sans-serif; font-size: 14px; color: var(--pip); }
+    .mode-card.amber-card h3 { color: var(--amber-soft); }
+    .mode-card p { font-size: 12px; margin: 0; color: var(--muted); flex: 1; line-height: 1.5; }
+    .mode-card code { color: var(--amber-soft); background: rgba(255, 176, 0, 0.12); padding: 1px 4px; border-radius: 3px; }
+
+    .play-btn {
+      width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--pip);
+      background: linear-gradient(180deg, #1b6b33 0%, #0d3619 100%);
+      color: #fff; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800;
+      letter-spacing: 1px; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    }
+    .play-btn.amber-btn {
+      border-color: var(--amber-soft);
+      background: linear-gradient(180deg, #b57b10 0%, #5e3d06 100%);
+    }
+    .play-btn:hover { filter: brightness(1.16); }
+
+    /* Mode 1: F2CE WASM iframe */
+    .wasm-view { position: absolute; inset: 0; display: none; flex-direction: column; background: #040805; }
+    .wasm-view.active { display: flex; }
+    .wasm-bar {
+      background: linear-gradient(90deg, #0b1e11, #19160a); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; font-size: 11px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; color: #bfe8c9;
+    }
+    .wasm-frame { flex: 1; width: 100%; border: none; background: #050805; }
+
+    /* Mode 2: Built-in Wasteland V.A.T.S. Tactical RPG */
+    .rpg-view { position: absolute; inset: 0; display: none; flex-direction: column; }
+    .rpg-view.active { display: flex; }
+
+    .pip-bar {
+      height: 38px; flex-shrink: 0;
+      background: linear-gradient(180deg, #102115, #08120b);
+      border-bottom: 1px solid var(--pip-dim);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; gap: 10px; font-size: 12px; overflow-x: auto; scrollbar-width: none;
+    }
+    .pip-group { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+    .stat-pill { color: var(--pip); font-weight: 700; }
+    .stat-pill.amber { color: var(--amber-soft); }
+    .stat-pill.hp { color: #69ff94; }
+
+    .canvas-wrap { position: relative; flex: 1; overflow: hidden; background: #0d0b08; touch-action: none; }
+    #f2-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    .combat-log {
+      position: absolute; top: 10px; left: 10px; width: min(340px, 86vw);
+      background: rgba(6, 14, 8, 0.84); border: 1px solid var(--pip-dim); border-radius: 6px;
+      padding: 7px 10px; font-size: 11px; color: var(--pip); pointer-events: none;
+      max-height: 92px; overflow: hidden; display: flex; flex-direction: column; gap: 3px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    .pip-deck {
+      height: 112px; flex-shrink: 0;
+      background: linear-gradient(180deg, #101f14, #070e09);
+      border-top: 2px solid var(--pip-dim);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; gap: 10px; overflow-x: auto;
+    }
+    .deck-btns { display: flex; gap: 7px; align-items: center; flex-wrap: nowrap; }
+    .act-btn {
+      background: linear-gradient(180deg, #17331f, #0a1a0f);
+      border: 1px solid var(--pip-dim); border-radius: 6px; color: var(--text);
+      padding: 8px 11px; font-family: inherit; font-size: 11px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px;
+    }
+    .act-btn:hover:not(:disabled) { border-color: var(--pip); color: #fff; background: rgba(57, 255, 106, 0.22); }
+    .act-btn.amber { border-color: var(--amber); color: var(--amber-soft); background: rgba(255, 176, 0, 0.14); }
+    .act-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .act-btn strong { font-size: 12px; }
+    .act-btn small { font-size: 9px; color: var(--muted); }
+
+    .ap-dots { display: flex; gap: 4px; align-items: center; }
+    .ap-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--pip); box-shadow: 0 0 8px rgba(57, 255, 106, 0.8);
+    }
+    .ap-dot.spent { background: #142b1a; box-shadow: none; border: 1px solid #265433; }
+
+    /* Modals (V.A.T.S. & Save Code & Guide) */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 3, 0.86); backdrop-filter: blur(6px);
+      z-index: 999; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 470px; background: linear-gradient(160deg, #0d1d12, #060e08);
+      border: 2px solid var(--pip); border-radius: 10px; padding: 20px;
+      box-shadow: 0 0 36px rgba(57, 255, 106, 0.25);
+    }
+    .modal-box h3 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: var(--pip); margin-bottom: 8px; }
+    .modal-box p { font-size: 12px; color: #b7e5c3; line-height: 1.5; margin-bottom: 12px; }
+
+    .vats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .vats-part {
+      background: rgba(14, 34, 20, 0.9); border: 1px solid var(--pip-dim); border-radius: 6px;
+      padding: 10px; color: var(--text); font-family: inherit; cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .vats-part:hover { border-color: var(--pip); background: rgba(57, 255, 106, 0.22); }
+    .vats-part strong { color: var(--amber-soft); font-size: 13px; }
+    .vats-part span { font-size: 11px; color: var(--pip); }
+
+    .code-area {
+      width: 100%; min-height: 76px; background: #040a05; color: var(--amber-soft);
+      border: 1px solid var(--pip-dim); border-radius: 6px; padding: 8px;
+      font-family: inherit; font-size: 12px; word-break: break-all; margin-bottom: 10px;
+    }
+    .modal-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    @media (max-width: 700px) {
+      .brand-title span:not(.badge) { display: none; }
+      .btn span { display: none; }
+      .pip-deck { height: 96px; padding: 6px 8px; }
+      .act-btn { min-width: 72px; padding: 6px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header class="top-bar">
+      <div class="brand">
+        <a class="btn" href="../../index.html" title="Назад до каталогу ігор">← <span>Ігри</span></a>
+        <div class="brand-title">
+          <span>☢️ FALLOUT 2</span>
+          <span class="badge">F2CE WASM + V.A.T.S.</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btn-mode-wasm">☢️ <span>1:1 F2CE WASM</span></button>
+        <button class="btn" id="btn-mode-rpg">📟 <span>Пустка V.A.T.S.</span></button>
+        <button class="btn amber" id="btn-save-code">🔑 <span>Сейв по коду</span></button>
+        <button class="btn" id="btn-guide">❓ <span>Файли .DAT</span></button>
+        <button class="btn" id="btn-fullscreen">⛶ <span>Весь екран</span></button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <!-- Splash Screen -->
+      <section class="splash" id="splash">
+        <div class="crest">☢️</div>
+        <h1>FALLOUT 2</h1>
+        <p>
+          Культова постапокаліптична RPG від Black Isle Studios (1998) прямо у браузері.<br>
+          Запускайте справжній нативний <b>1:1 WebAssembly-рушій Fallout 2 Community Edition (F2CE)</b> або миттєвий офлайн-режим <b>«Пустка: V.A.T.S.»</b> із покроковим боєм та <b>сейвом по коду</b>!
+        </p>
+
+        <div class="mode-cards">
+          <div class="mode-card amber-card">
+            <h3>☢️ 1:1 Fallout 2 CE (WebAssembly)</h3>
+            <p>
+              Справжній C++ рушій <code>fallout2-ce</code> у браузері (<code>termit.dev/f2ce</code>): висока роздільність, фікси, сейви у пам’яті браузера. Потребує один раз перетягнути ваші <code>master.dat</code> + <code>critter.dat</code>.
+            </p>
+            <button class="play-btn amber-btn" id="start-wasm">☢️ ЗАПУСТИТИ 1:1 FALLOUT 2 CE</button>
+          </div>
+
+          <div class="mode-card">
+            <h3>📟 Пустка: V.A.T.S. (Офлайн + Код сейву)</h3>
+            <p>
+              Миттєвий запуск без жодних файлів: 3 сектори Пустки (Арройо, Кламат, Бункер-13), покроковий бій з <b>AP</b>, прицільна стрільба <b>V.A.T.S.</b> по частинах тіла, лут, стимулятори та <b>переносний код сейву</b>!
+            </p>
+            <button class="play-btn" id="start-rpg">📟 ГРАТИ ЗАРАЗ (БЕЗ ФАЙЛІВ)</button>
+          </div>
+        </div>
+
+        <a href="../../index.html" class="btn" style="padding:8px 16px;">← Повернутися до каталогу ігор</a>
+      </section>
+
+      <!-- Mode 1: Genuine 1:1 F2CE WebAssembly -->
+      <section class="wasm-view" id="wasm-view">
+        <div class="wasm-bar">
+          <span>☢️ <strong>Fallout 2 Community Edition (WASM)</strong> — перетягніть папку гри або <code>master.dat</code> + <code>critter.dat</code> (лишаються локально в браузері)</span>
+          <a class="btn amber" href="https://termit.dev/f2ce/" target="_blank" rel="noopener noreferrer">↗ Відкрити на окремій вкладці</a>
+        </div>
+        <iframe
+          id="f2ce-frame"
+          class="wasm-frame"
+          src="about:blank"
+          data-src="https://termit.dev/f2ce/"
+          allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+          allowfullscreen>
+        </iframe>
+      </section>
+
+      <!-- Mode 2: Built-in Turn-Based Isometric Fallout Wasteland RPG -->
+      <section class="rpg-view" id="rpg-view">
+        <div class="pip-bar">
+          <div class="pip-group">
+            <span class="stat-pill hp">❤️ HP: <b id="st-hp">45/45</b></span>
+            <span class="stat-pill">⚡ AP: <span class="ap-dots" id="ap-dots"></span></span>
+            <span class="stat-pill amber">🔫 <b id="st-weapon">10мм Пістолет</b> (<span id="st-ammo">18</span>)</span>
+            <span class="stat-pill">💉 Стим: <b id="st-stim">3</b></span>
+            <span class="stat-pill amber">🪙 Кришки: <b id="st-caps">40</b></span>
+          </div>
+          <div class="pip-group">
+            <span class="stat-pill">🗺️ <b id="st-sector">Сектор 1: Храм Арройо</b></span>
+            <span class="stat-pill amber">⭐ Рів. <b id="st-lvl">1</b> (<span id="st-xp">0</span> XP)</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="f2-wrap">
+          <canvas id="f2-canvas"></canvas>
+          <div class="combat-log" id="f2-log"></div>
+        </div>
+
+        <div class="pip-deck">
+          <div class="deck-btns">
+            <button class="act-btn amber" id="act-vats" type="button">
+              <strong>🎯 V.A.T.S.</strong><small>Прицільний (4 AP)</small>
+            </button>
+            <button class="act-btn" id="act-stim" type="button">
+              <strong>💉 Стимулятор</strong><small>+22 HP (2 AP)</small>
+            </button>
+            <button class="act-btn" id="act-weapon" type="button">
+              <strong>🔄 Зброя</strong><small>Змінити (1 AP)</small>
+            </button>
+            <button class="act-btn" id="act-endturn" type="button">
+              <strong>⏭️ Кінець ходу</strong><small>Пробіл / Enter</small>
+            </button>
+            <button class="act-btn amber" id="act-code" type="button">
+              <strong>🔑 Код сейву</strong><small>Зберегти / Ввести</small>
+            </button>
+            <button class="act-btn" id="act-restart" type="button">
+              <strong>🔄 Заново</strong><small>Нова гра</small>
+            </button>
+          </div>
+          <div style="font-size:11px; color:var(--muted); max-width:260px; line-height:1.35;">
+            Клік по плитці — крок (1 AP) • Клік по ворогу — постріл / V.A.T.S. • Клік по ящику — лут • Зелений портал — наступний сектор.
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- V.A.T.S. Aimed Shot Modal -->
+  <div class="modal-overlay" id="modal-vats">
+    <div class="modal-box">
+      <h3 id="vats-title">🎯 V.A.T.S. — ПРИЦІЛЬНИЙ ПОСТРІЛ</h3>
+      <p id="vats-sub">Оберіть зону ураження (коштує 4 AP):</p>
+      <div class="vats-grid" id="vats-parts"></div>
+      <button class="btn danger" id="vats-cancel" type="button" style="width:100%; justify-content:center;">✖ Скасувати</button>
+    </div>
+  </div>
+
+  <!-- Save-by-Code Modal -->
+  <div class="modal-overlay" id="modal-code">
+    <div class="modal-box">
+      <h3>🔑 СЕЙВ ПО КОДУ (ПЕРЕНОСНИЙ)</h3>
+      <p>Скопіюй цей код, щоб продовжити гру з того ж самого місця на будь-якому телефоні, планшеті чи ПК — або встав свій збережений код нижче:</p>
+      <textarea class="code-area" id="save-code-input" placeholder="Вставте код виду F2-..."></textarea>
+      <div class="modal-row">
+        <button class="btn amber" id="btn-copy-code" type="button">📋 Скопіювати мій код</button>
+        <button class="btn" id="btn-load-code" type="button">⚡ Завантажити по коду</button>
+        <button class="btn danger" id="btn-close-code" type="button" style="margin-left:auto;">Закрити</button>
+      </div>
+      <div id="save-code-msg" style="font-size:11px; color:var(--pip); margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- .DAT Guide Modal -->
+  <div class="modal-overlay" id="modal-guide">
+    <div class="modal-box">
+      <h3>📁 ЯК ЗАПУСТИТИ 1:1 FALLOUT 2 CE</h3>
+      <p>
+        1. Оберіть режим <b>1:1 F2CE WASM</b> (рушій <code>fallout2-ce</code>).<br>
+        2. Перетягніть із вашої копії Fallout 2 (Steam / GOG) файли <code>master.dat</code> та <code>critter.dat</code> (або всю папку гри).<br>
+        3. Файли <b>нікуди не відправляються</b> — вони зберігаються локально в пам’яті вашого браузера (IndexedDB), тому закидати їх треба лише 1 раз.<br>
+        4. Якщо не маєте файлів під рукою — грайте в режим <b>«Пустка: V.A.T.S.»</b> із сейвом по коду!
+      </p>
+      <button class="btn" id="btn-close-guide" type="button" style="width:100%; justify-content:center;">Зрозуміло</button>
+    </div>
+  </div>
+
+  <script src="./fallout2-wasteland.js"></script>
+</body>
+</html>

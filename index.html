@@ -330,6 +330,13 @@
         linear-gradient(135deg, #07140b 0%, #102618 52%, #070b08 100%);
     }
 
+    .card-artwork.theme-fallout2 {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(57, 255, 106, 0.42), transparent 50%),
+        radial-gradient(circle at 20% 82%, rgba(255, 176, 0, 0.46), transparent 54%),
+        linear-gradient(135deg, #08130a 0%, #1a2410 52%, #070a06 100%);
+    }
+
     .card-artwork.theme-soon {
       background:
         radial-gradient(circle at 50% 35%, rgba(223, 177, 91, 0.14), transparent 55%),
@@ -707,6 +714,23 @@
           'Ваш власний вбудований аналог dos.zone без жодних блокувань! Миттєвий запуск тестової класики (Digger) та перетягування будь-якого власного .jsdos файлу зі звуком, сейвами та сенсорним геймпадом.',
         tags: ['MS-DOS / Win95', 'Свій .jsdos', 'Сенсор + Сейви', '100% Без iframe'],
         url: './games/dosbox/index.html',
+        playable: true
+      },
+      {
+        id: 'fallout2',
+        title: 'Fallout 2',
+        subtitle: 'Black Isle (1998) • 1:1 F2CE WASM + Пустка V.A.T.S.',
+        category: 'tbs',
+        theme: 'theme-fallout2',
+        emblem: '☢️',
+        badges: [
+          { text: 'F2CE WASM', cls: 'green' },
+          { text: 'RPG + КОД СЕЙВУ', cls: 'red' }
+        ],
+        description:
+          'Культова постапокаліптична RPG у браузері: нативний 1:1 WebAssembly-порт Fallout 2 Community Edition (під ваші master.dat / critter.dat) + миттєва покрокова гра «Пустка: V.A.T.S.» із переносним сейвом по коду!',
+        tags: ['Fallout 2 CE', 'Покрокова RPG', 'V.A.T.S.', 'Сейв по коду'],
+        url: './games/fallout2/index.html',
         playable: true
       },
       {
